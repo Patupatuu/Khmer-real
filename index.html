@@ -1,0 +1,1793 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ef">
+    <title>Khmer Real — apprendre pas à pas</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/dist/umd/supabase.js" defer></script>
+    <script src="sync.js" defer></script>
+    <script src="auth.js" defer></script>
+  </head>
+  <body>
+    <section class="auth-screen" id="startup-screen" aria-label="Chargement de Khmer Real">
+      <div class="auth-card" role="status" aria-live="polite">
+        <div class="auth-brand" aria-hidden="true">ក</div>
+        <h1 class="auth-title">Khmer Real</h1>
+        <p class="auth-description" id="startup-status">Vérification de la connexion…</p>
+        <div class="auth-progress" role="progressbar" aria-label="Chargement en cours"><span></span></div>
+      </div>
+    </section>
+
+    <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title" hidden>
+      <form class="auth-card" id="auth-form">
+        <div class="auth-brand" aria-hidden="true">ក</div>
+        <h1 class="auth-title" id="auth-title">Connexion à Khmer Real</h1>
+        <p class="auth-description">Connecte-toi à ton espace d’apprentissage.</p>
+        <label class="auth-label" for="auth-email">Adresse e-mail</label>
+        <input class="auth-input" id="auth-email" type="email" autocomplete="email" required>
+        <label class="auth-label" for="auth-password">Mot de passe</label>
+        <div class="auth-password-field">
+          <input class="auth-input" id="auth-password" type="password" autocomplete="current-password" minlength="8" required>
+          <button class="auth-password-toggle" id="auth-password-toggle" type="button" aria-pressed="false">Afficher</button>
+        </div>
+        <button class="auth-primary" id="auth-submit" type="submit">Se connecter</button>
+        <button class="auth-secondary" id="auth-forgot-password" type="button">Mot de passe oublié ?</button>
+        <button class="auth-secondary auth-switch" id="auth-mode-toggle" type="button">Créer un compte</button>
+        <p class="auth-notice">Connecte-toi pour retrouver ta progression sur tes appareils.</p>
+        <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+        <button class="auth-secondary" id="auth-local-only" type="button" hidden>Ouvrir en mode local pour retrouver ma progression</button>
+      </form>
+
+      <form class="auth-card" id="password-recovery-form" hidden>
+        <button class="auth-back" id="recovery-back" type="button">← Retour à la connexion</button>
+        <div class="auth-brand" aria-hidden="true">ក</div>
+        <h1 class="auth-title" id="recovery-title">Mot de passe oublié</h1>
+        <p class="auth-description">Reçois un lien pour choisir un nouveau mot de passe.</p>
+        <label class="auth-label" for="recovery-email">Adresse e-mail</label>
+        <input class="auth-input" id="recovery-email" type="email" autocomplete="email" required>
+        <button class="auth-primary" id="recovery-submit" type="submit">Envoyer le lien de réinitialisation</button>
+        <button class="auth-secondary" id="recovery-resend" type="button" hidden>Rien reçu ? Renvoyer le lien</button>
+        <p class="auth-status" id="recovery-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <form class="auth-card" id="password-update-form" hidden>
+        <div class="auth-brand" aria-hidden="true">ក</div>
+        <h1 class="auth-title" id="password-update-title">Nouveau mot de passe</h1>
+        <p class="auth-description">Choisis un nouveau mot de passe pour ton compte.</p>
+        <label class="auth-label" for="new-password">Nouveau mot de passe</label>
+        <input class="auth-input" id="new-password" type="password" autocomplete="new-password" minlength="8" required>
+        <label class="auth-label" for="confirm-new-password">Confirmer le mot de passe</label>
+        <input class="auth-input" id="confirm-new-password" type="password" autocomplete="new-password" minlength="8" required>
+        <button class="auth-primary" id="password-update-submit" type="submit">Enregistrer le mot de passe</button>
+        <p class="auth-status" id="password-update-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="auth-screen sync-conflict-screen" id="sync-conflict" role="alertdialog" aria-modal="true" aria-labelledby="sync-conflict-title" hidden>
+      <div class="auth-card">
+        <h1 class="auth-title" id="sync-conflict-title">Deux progressions différentes</h1>
+        <p class="auth-description">La progression de cet appareil et celle en ligne sont différentes. Choisis la version à conserver ; l’autre ne sera pas fusionnée automatiquement.</p>
+        <p class="sync-conflict-detail" id="sync-conflict-detail"></p>
+        <button class="auth-primary" id="sync-keep-local" type="button">Conserver cet appareil</button>
+        <button class="auth-primary sync-alternative" id="sync-use-cloud" type="button">Utiliser la version en ligne</button>
+        <button class="auth-secondary" id="sync-download-local" type="button">Télécharger la version de cet appareil</button>
+        <button class="auth-secondary" id="sync-download-cloud" type="button">Télécharger la version en ligne</button>
+        <p class="auth-status" id="sync-conflict-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <div class="app-shell" id="app-shell" hidden inert>
+      <aside class="sidebar" aria-label="Navigation principale">
+        <a class="brand" href="#accueil" aria-label="Khmer Real, accueil">
+          <svg class="brand-mark" viewBox="0 0 50 32" aria-hidden="true" focusable="false">
+            <path fill="#032ea1" d="M0 0h50v8H0zM0 24h50v8H0z"/>
+            <path fill="#e00025" d="M0 8h50v16H0z"/>
+            <g fill="#fff">
+              <path d="M7 23h36v1H7zm2-1h32v1H9zm3-1h26v1H12z"/>
+              <path d="M12 21v-4l2-1.5V14l2.5-2.5L19 14v1.5l2 1.5v4zm17 0v-4l2-1.5V14l2.5-2.5L36 14v1.5l2 1.5v4z"/>
+              <path d="M20 22v-6l2-1.5v-2l2-1.5V9l1-3 1 3v2l2 1.5v2l2 1.5v6z"/>
+              <path d="M13 20h25v2H13z"/>
+            </g>
+            <g fill="none" stroke="#e00025" stroke-width=".5">
+              <path d="M14 18h5m-5 1.5h5m12-1.5h5m-5 1.5h5M22 17h6m-6 1.5h6M11 22h28M9 23.5h32"/>
+              <path d="M15 17v3m3-3v3m13-3v3m3-3v3m-12-4v5m4-5v5"/>
+            </g>
+          </svg>
+          <span class="brand-name">Khmer Real</span>
+        </a>
+
+        <div class="sidebar-label">APPRENDRE</div>
+        <nav class="main-nav">
+          <a class="nav-link is-active" href="#accueil" data-page="accueil">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+            <span>Vue d’ensemble</span>
+          </a>
+          <a class="nav-link" href="#alphabet" data-page="alphabet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 10.2 5h3.6L20 19M6 14h12M8.2 19l3.8-8.5 3.8 8.5"/></svg>
+            <span>Alphabet</span>
+          </a>
+          <a class="nav-link" href="#signe" data-page="signe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="1"/><circle cx="7" cy="16" r="1"/><path d="M13 7h6M13 16h6"/></svg>
+            <span>Signe</span>
+          </a>
+          <a class="nav-link" href="#chiffres" data-page="chiffres">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h8M8 12h8M8 19h8M5 5h.01M5 12h.01M5 19h.01"/></svg>
+            <span>Chiffres</span>
+          </a>
+          <a class="nav-link" href="#vocabulaire" data-page="vocabulaire">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1 5.5-.5 8 1.5 2.5-2 5-2.5 8-1.5v13c-3-1-5.5-.5-8 1.5-2.5-2-5-2.5-8-1.5zM12 7v13"/></svg>
+            <span>Vocabulaire</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-label sidebar-label-spaced">MON ESPACE</div>
+        <nav class="main-nav">
+          <a class="nav-link" href="#progression" data-page="progression">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16V11M12 16V5M17.5 16V8"/></svg>
+            <span>Ma progression</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-note">
+            <span class="note-spark" aria-hidden="true">✳</span>
+            <p>Un petit pas<br>chaque jour.</p>
+            <span class="note-caption">VOTRE ESPACE D’APPRENTISSAGE</span>
+          </div>
+          <div class="profile">
+            <div class="avatar" aria-hidden="true">K</div>
+            <div class="profile-copy"><strong>Mon espace</strong><span>Apprentissage</span></div>
+            <svg class="profile-more" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Mon espace</span><span class="breadcrumb-separator">/</span><strong id="breadcrumb-current">Vue d’ensemble</strong></div>
+          <div class="topbar-right">
+            <span class="local-badge"><span class="status-dot"></span> Espace personnel</span>
+            <span class="account-status" id="sync-status" role="status"></span>
+            <button class="account-signout" id="sync-retry" type="button" hidden>Réessayer</button>
+            <button class="account-signout" id="account-signout" type="button">Se déconnecter</button>
+            <span class="account-status" id="account-status" role="status"></span>
+            <button class="icon-button" type="button" aria-label="Aide" title="Aide">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.7 1.1-1.7 2.6M12 17h.01"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="page-view is-visible" id="page-accueil" data-view="accueil">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> VOTRE ESPACE D’APPRENTISSAGE</p>
+              <h1>Le khmer,<br><span>pas à pas.</span></h1>
+              <p class="welcome-copy">Prenez le temps de découvrir l’alphabet, les chiffres et le vocabulaire, à votre rythme.</p>
+              <p class="local-file-storage-warning" id="local-file-storage-warning" role="status" hidden>Pour retrouver tes données après avoir fermé le site, lance-le avec <strong>start-local.bat</strong> plutôt que d’ouvrir directement le fichier HTML.</p>
+            </div>
+            <div class="welcome-art" aria-hidden="true">
+              <div class="art-orbit orbit-one"></div>
+              <div class="art-orbit orbit-two"></div>
+              <span class="art-sun"></span>
+              <span class="art-leaf leaf-one"></span>
+              <span class="art-leaf leaf-two"></span>
+              <span class="art-stem"></span>
+              <span class="art-caption">APPRENDRE<br>À SON RYTHME</span>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">VOS PARCOURS</p>
+              <h2>Par où commencer ?</h2>
+            </div>
+            <span class="section-aside">Choisissez un thème pour explorer</span>
+          </div>
+
+          <div class="module-grid">
+            <article class="module-card alphabet-card">
+              <div class="module-card-top">
+                <span class="module-icon icon-alphabet" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 19 10.2 5h3.6L20 19M6 14h12M8.2 19l3.8-8.5 3.8 8.5"/></svg>
+                </span>
+                <span class="module-number" id="alphabet-module-count">0 fiche</span>
+              </div>
+              <div class="module-card-body">
+                <p class="module-kicker">LES BASES</p>
+                <h3>L’alphabet khmer</h3>
+                <p class="module-description">Un espace pour découvrir les lettres et progresser à votre rythme.</p>
+                <p class="module-quiz-progress">Progression quiz <strong id="alphabet-module-quiz-progress">0,0 %</strong></p>
+              </div>
+              <a class="module-link" href="#alphabet" data-page="alphabet">
+                <span>Découvrir le parcours</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </a>
+              <span class="card-decoration alphabet-decoration" aria-hidden="true">Aa</span>
+            </article>
+
+            <article class="module-card">
+              <div class="module-card-top">
+                <span class="module-icon icon-alphabet" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="1"/><circle cx="7" cy="16" r="1"/><path d="M13 7h6M13 16h6"/></svg>
+                </span>
+                <span class="module-number" id="signe-module-count">1 fiche</span>
+              </div>
+              <div class="module-card-body">
+                <p class="module-kicker">LES REPÈRES DE L’ÉCRITURE</p>
+                <h3>Signe</h3>
+                <p class="module-description">Découvrez les signes de ponctuation et leur usage.</p>
+              </div>
+              <a class="module-link" href="#signe" data-page="signe">
+                <span>Découvrir le parcours</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </a>
+            </article>
+
+            <article class="module-card numbers-card">
+              <div class="module-card-top">
+                <span class="module-icon icon-numbers" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M8 5h8M8 12h8M8 19h8M5 5h.01M5 12h.01M5 19h.01"/></svg>
+                </span>
+                <span class="module-number" id="chiffres-module-count">0 fiche</span>
+              </div>
+              <div class="module-card-body">
+                <p class="module-kicker">LES REPÈRES</p>
+                <h3>Les chiffres khmers</h3>
+                <p class="module-description">Un espace dédié pour se familiariser avec les nombres.</p>
+                <p class="module-quiz-progress">Progression quiz <strong id="chiffres-module-quiz-progress">0,0 %</strong></p>
+              </div>
+              <a class="module-link" href="#chiffres" data-page="chiffres">
+                <span>Découvrir le parcours</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </a>
+              <span class="card-decoration numbers-decoration" aria-hidden="true">01</span>
+            </article>
+
+            <article class="module-card">
+              <div class="module-card-top">
+                <span class="module-icon icon-alphabet" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 5.5c3-1 5.5-.5 8 1.5 2.5-2 5-2.5 8-1.5v13c-3-1-5.5-.5-8 1.5-2.5-2-5-2.5-8-1.5zM12 7v13"/></svg>
+                </span>
+                <span class="module-number" id="vocabulaire-module-count">1 fiche</span>
+              </div>
+              <div class="module-card-body">
+                <p class="module-kicker">LES PREMIERS MOTS</p>
+                <h3>Vocabulaire</h3>
+                <p class="module-description">Découvrez les mots et expressions utiles au quotidien.</p>
+              </div>
+              <a class="module-link" href="#vocabulaire" data-page="vocabulaire">
+                <span>Découvrir le parcours</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </a>
+            </article>
+          </div>
+
+          <section class="progress-preview" aria-label="Aperçu de la progression">
+            <div class="progress-copy">
+              <span class="progress-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V11M12 16V5M17.5 16V8"/></svg>
+              </span>
+              <div><p class="module-kicker">VOTRE CHEMIN</p><h3>La progression se construit ici.</h3></div>
+            </div>
+            <div class="overview-streak" aria-label="Série de complétion des quiz">
+              <span class="module-kicker">SÉRIE ALPHABET + CHIFFRES</span>
+              <strong id="overview-quiz-streak">0 jour</strong>
+              <span class="overview-streak-help" id="overview-quiz-rounds">Aujourd’hui : Alphabet 0 / 5 · Chiffres 0 / 5</span>
+              <p class="overview-streak-help">Chaque jour, avant minuit à Paris, termine 5 quiz Alphabet et 5 quiz Chiffres avec au moins 70 % de réussite chacun. Tu peux refaire le même quiz. Le quiz personnalisé ne compte pas.</p>
+            </div>
+            <a class="text-link" href="#progression" data-page="progression">Voir ma progression <span aria-hidden="true">→</span></a>
+          </section>
+        </section>
+
+        <section class="page-view secondary-view" id="page-signe" data-view="signe" hidden>
+          <div class="rubric-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> VOTRE PARCOURS</p>
+              <h1>Les<br><span>signes.</span></h1>
+            </div>
+          </div>
+          <p class="lesson-intro">Découvrez les signes de ponctuation et d’accentuation de l’écriture khmère.</p>
+          <div class="lesson-list">
+            <a class="lesson-row lesson-row-theory" href="#fiche-signe-1" data-page="fiche-signe-1">
+              <span class="lesson-row-number">01</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 01</span>
+                <span class="lesson-row-title">Les signes diacritiques de ponctuation</span>
+                <span class="lesson-row-description">Reconnaître les signes et comprendre leur usage.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-signe-2" data-page="fiche-signe-2">
+              <span class="lesson-row-number">02</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 02</span>
+                <span class="lesson-row-title">Les signes diacritiques d’accentuation<small class="title-reminder"><mark><strong>Prononciations à vérifier sur YouTube</strong></mark></small></span>
+                <span class="lesson-row-description">Reconnaître les signes et découvrir leurs effets sur la lecture.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+          <a class="back-link" href="#accueil" data-page="accueil">← Retour à la vue d’ensemble</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-1" data-view="fiche-signe-1" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 01</span></p>
+          <h1>Les signes diacritiques<br><span>de ponctuation.</span></h1>
+          <p class="lesson-intro">Quatorze repères pour lire et organiser un texte khmer, d’après les captures fournies.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Point">.</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/01.wav">ចុច មួយ</h2><p class="vocabulary-pronunciation">Tiot mouye</p><p>Le point est utilisé comme séparateur décimal : 45.6 correspond à 45,6 en français. La capture indique que la virgule était auparavant utilisée jusqu’en 1970.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Virgule">,</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/02.wav">ក្បៀស</h2><p class="vocabulary-pronunciation">Ke'bir</p><p>La virgule est présentée comme un signe d’énumération dans les textes.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Point-virgule">;</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/03.wav">ចំណុច ក្បៀស</h2><p class="vocabulary-pronunciation">Tiâm'noit Ke'bir</p><p>Le point-virgule sert aux énumérations, notamment dans les suites mathématiques.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Guillemets">“ ”</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/04.wav">អព្ភន្តរ</h2><p class="vocabulary-pronunciation">A'poane'tarrä</p><p>Les guillemets sont comparables aux guillemets anglais.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Parenthèses">( )</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/05.wav">វង់ ក្រចក</h2><p class="vocabulary-pronunciation">Wouong krâtiä</p><p>Ces signes correspondent aux parenthèses.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" lang="km">។</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/signe-06.wav">សញ្ញា ខណ្ឌ / ខណ្ឌ ចុះ បន្ទាត់</h2><p class="vocabulary-pronunciation">(Sagna) khane / Khane tio bântoat</p><p>Marque la fin d’une phrase. Il peut aussi marquer un point à la ligne.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" lang="km">៕</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/signe-07.wav">ខណ្ឌ បញ្ចប់ / សញ្ញា បរិយោសាន</h2><p class="vocabulary-pronunciation">Khane bâgnetiàp / Sagna Pä'rrè'yao'sane</p><p>Marque la fin d’un texte, notamment en littérature.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Point d’exclamation">!</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/10.wav">ឧទាន សញ្ញា</h2><p class="vocabulary-pronunciation">Outirne sagna</p><p>Point d’exclamation.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Point d’interrogation">?</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/11.wav">សញ្ញា សួរ</h2><p class="vocabulary-pronunciation">Sagna Sour</p><p>Point d’interrogation.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" lang="km">ៗ</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/12.wav">សញ្ញា លេខ ទោ</h2><p class="vocabulary-pronunciation">Sagna Lék tau</p><p>Placé après un mot, il indique sa répétition.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" aria-label="Tiret">–</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/signe-11.wav">រជ្ជុ សញ្ញា / ទាញ មួយ</h2><p class="vocabulary-pronunciation">Rraït'thiou'sagna / Ti'ègne mouye</p><p>Le tiret, également appelé « tirrè », est présenté comme rarement utilisé, même en littérature.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" lang="km">។ល។</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/15.wav">ឡៈ</h2><p class="vocabulary-pronunciation">Lä</p><p>Correspond à « et cetera ».</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol" lang="km">៖ / :</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/16.wav">សញ្ញា ចុច ពីរ</h2><p class="vocabulary-pronunciation">Sagna Tiot pi</p><p>Deux points d’énumération, pour une citation ou une explication. Attention à ne pas les confondre avec le signe diacritique <span lang="km">ះ</span> accolé à une consonne.</p></div></article>
+            <article class="reading-step punctuation-card vocabulary-card"><span class="punctuation-symbol punctuation-space">espace</span><div><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/signes-chiffres/17.wav">ដក ឃ្លា</h2><p class="vocabulary-pronunciation">Dâ khlîr</p><p>Utilisé dans certains textes pour aérer les phrases trop longues.</p></div></article>
+          </div>
+          <a class="back-link" href="#signe" data-page="signe">← Retour aux fiches Signe</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-2" data-view="fiche-signe-2" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 02</span></p>
+          <h1>Les signes diacritiques<br><span>d’accentuation.</span><small class="title-reminder"><mark><strong>Prononciations à vérifier sur YouTube</strong></mark></small></h1>
+          <p class="lesson-intro">Le khmer compte dix signes diacritiques d’accentuation, ajoutés au fil de l’évolution de la langue, notamment sous l’influence du pali et du sanskrit. Ils accompagnent une consonne ou un groupe de consonnes et peuvent en modifier le son, la prononciation ou le sens. Leur effet dépend du signe et du contexte.</p>
+          <section class="lesson-section" aria-labelledby="accentuation-overview-heading">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">COMPRENDRE</p><h2 id="accentuation-overview-heading">Avant d’étudier les signes</h2></div>
+            </div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Des signes qui nuancent les sons</h3><p>Les diacritiques d’accentuation modifient les propriétés d’une consonne et peuvent changer sa prononciation. Ils influencent principalement le son des consonnes, mais certains effets dépendent aussi des voyelles qui les accompagnent. Ils peuvent également distinguer le sens de mots.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Des règles à lire avec le contexte</h3><p>Un même signe ne se prononce pas nécessairement de façon identique dans tous les mots. L’effet peut varier selon la consonne porteuse et la voyelle associée ; la langue comporte aussi de nombreuses exceptions. Il faut donc examiner chaque combinaison plutôt que mémoriser une règle isolée.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Des prérequis utiles</h3><p>Avant d’aborder ces signes, il est recommandé de connaître les consonnes khmères, les voyelles normales et les voyelles complètes. Les explications s’appuient sur ces notions. Les mots concernés peuvent avoir une origine pali ou sanskrite et présenter une prononciation particulière : il faut rester attentif à leur lecture.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">04</span><div><h3>Deux termes employés dans les explications</h3><p><strong lang="km-Latn">Srrä</strong> signifie « voyelle » ; <strong lang="km-Latn">Srrä Ni’saye</strong> désigne les voyelles normales. <strong lang="km-Latn">Thiëung</strong> signifie « pied » ; <strong lang="km-Latn">Thiëung pyougne'tèrner</strong> désigne le « pied de consonne », c’est-à-dire une consonne souscrite. Ces termes aident à décrire l’épellation des mots qui comportent des voyelles ou des consonnes souscrites.</p></div></article>
+            </div>
+          </section>
+          <section class="lesson-section" aria-labelledby="accentuation-signs-heading">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">PANORAMA</p><h2 id="accentuation-signs-heading">Les dix signes d’accentuation</h2></div>
+            </div>
+            <div class="language-overview-grid">
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-3" data-page="fiche-signe-3"><span class="punctuation-symbol" lang="km">◌៏</span><div><h2 class="vocabulary-khmer" lang="km">អស្តា</h2><p class="vocabulary-pronunciation">Ä’sada</p><p>Il distingue certains homophones sans changer leur prononciation : <span lang="km">ក</span> signifie « cou », tandis que <span lang="km">ក៏</span> signifie notamment « aussi ».</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">ក៏</span> — aussi ; <span lang="km">ដ៏</span> — qui, que.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-4" data-page="fiche-signe-4"><span class="punctuation-symbol" lang="km">◌៎</span><div><h2 class="vocabulary-khmer" lang="km">សញ្ញា ជើងក្អែក · កាកបាទ</h2><p class="vocabulary-pronunciation">Sagna thiëung kaêk · Kakabat</p><p>Rare, ce signe peut allonger le son dans quelques mots, notamment des interjections.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">នែ៎</span> — eh ! ; <span lang="km">ណា៎</span> — particule qui adoucit un ordre.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-5" data-page="fiche-signe-5"><span class="punctuation-symbol" lang="km">◌៊</span><div><h2 class="vocabulary-khmer" lang="km">ត្រីសព្ទ</h2><p class="vocabulary-pronunciation">Trreye sap</p><p>Il fait passer certaines consonnes de la série « â » à la série « ô », ce qui modifie la lecture de la voyelle. Si le dessus est occupé, il peut être remplacé par un signe sous la consonne.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">ស៊ី</span> — manger ; <span lang="km">ស៊ីម៉ង់ត៍</span> — ciment.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-6" data-page="fiche-signe-6"><span class="punctuation-symbol" lang="km">◌៌</span><div><h2 class="vocabulary-khmer" lang="km">របាទ</h2><p class="vocabulary-pronunciation">Rro’bate</p><p>Son effet varie selon le mot : il peut participer à l’allongement du son ou accompagner une consonne muette. Il existe des exceptions.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">ពណ៌</span> — couleur ; <span lang="km">វប្បធម៌</span> — culture.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-7" data-page="fiche-signe-7"><span class="punctuation-symbol" lang="km">◌ះ</span><div><h2 class="vocabulary-khmer" lang="km">រះមុខ</h2><p class="vocabulary-pronunciation">Rrèr mouk</p><p>Il raccourcit le son et sa lecture varie selon la série de la consonne et la voyelle associée. Certaines combinaisons font exception.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">ខ្លះ</span> — quelques-uns ; <span lang="km">ផ្ទះ</span> — maison.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-8" data-page="fiche-signe-8"><span class="punctuation-symbol" lang="km">◌័</span><div><h2 class="vocabulary-khmer" lang="km">សំយោគសញ្ញា</h2><p class="vocabulary-pronunciation">Saing’yo</p><p>Il modifie la lecture de la syllabe : le son dépend de la série de la consonne et des lettres qui suivent.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">វ័យ</span> — âge ; <span lang="km">ប្រយ័ត្ន</span> — attention !</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-9" data-page="fiche-signe-9"><span class="punctuation-symbol" lang="km">◌៉</span><div><h2 class="vocabulary-khmer" lang="km">ធ្មេញកណ្តុរ</h2><p class="vocabulary-pronunciation">Thmègne Kandol</p><p>À l’inverse du Trreye sap, il fait passer certaines consonnes de la série « ô » à la série « â ». Sur <span lang="km">ប</span>, il modifie le son sans changer de série.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">ម៉ោង</span> — heure ; <span lang="km">ញ៉ាំ</span> — manger.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-10" data-page="fiche-signe-10"><span class="punctuation-symbol" lang="km">◌់</span><div><h2 class="vocabulary-khmer" lang="km">បន្តក់</h2><p class="vocabulary-pronunciation">Bantà</p><p>Placé sur la consonne finale, il raccourcit le son de la syllabe ; sa prononciation précise dépend de la consonne et de la voyelle.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">លក់</span> — vendre ; <span lang="km">របស់</span> — de, à soi.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-11" data-page="fiche-signe-11"><span class="punctuation-symbol" lang="km">◌៍</span><div><h2 class="vocabulary-khmer" lang="km">បដិសេធ</h2><p class="vocabulary-pronunciation">Pä’dè’sète</p><p>Placé sur une consonne, il indique qu’elle ne se prononce pas.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">ឧទាហរណ៍</span> — exemple ; <span lang="km">ស៊ីម៉ង់ត៍</span> — ciment.</p></div></a>
+            <a class="reading-step punctuation-card vocabulary-card diacritic-card-link" href="#fiche-signe-12" data-page="fiche-signe-12"><span class="punctuation-symbol" lang="km">◌ៈ</span><div><h2 class="vocabulary-khmer" lang="km">ចុចពីរ</h2><p class="vocabulary-pronunciation">Tiot pi</p><p>Accolé à une consonne, ce signe marque un son final très bref, variable selon la série. Il ne faut pas le confondre avec les deux-points de ponctuation.</p><p class="diacritic-examples"><strong>Exemples :</strong> <span lang="km">លក្ខណៈ</span> — propriété ; <span lang="km">សាធារណៈ</span> — public, publique.</p></div></a>
+            </div>
+          </section>
+          <a class="back-link" href="#signe" data-page="signe">← Retour aux fiches Signe</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-3" data-view="fiche-signe-3" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 03</span></p>
+          <h1>Le signe <span lang="km">◌៏</span><br><span>Ä’sada.</span></h1>
+          <p class="lesson-intro">Originaire du pali, l’Ä’sada distingue des mots homophones : il change leur sens sans modifier leur prononciation.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌៏</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Un signe de distinction, pas de prononciation</h2><p>Deux mots peuvent se prononcer de la même façon tout en ayant des sens différents. L’Ä’sada permet de les distinguer à l’écrit, notamment avec les consonnes Ka et Da.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="asada-examples-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="asada-examples-heading">Même son, sens différent</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Avec Ka</h3><p><span lang="km">ក</span> (<em>Ka</em>) signifie « cou » ; <span lang="km">កវែង</span> (<em>Ka Wèng</em>) signifie « long cou ». Avec l’Ä’sada, <span lang="km">ក៏</span> se prononce toujours <em>Ka</em>, mais signifie « aussi » ou « donc » : <span lang="km">ក៏មាន</span> (<em>Ka Mirne</em>) veut dire « il y a aussi ».</p><p>Dans <em>Wèng</em>, la consonne finale G’no note le son « ng » ; certaines transcriptions latines proposent « Ngo ».</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Avec Da</h3><p><span lang="km">ដា</span> (<em>Da</em>) désigne un débarcadère. <em>Da Tchlang tonèlè</em> signifie « débarcadère pour traverser le fleuve ». Avec l’Ä’sada, <span lang="km">ដ៏</span> se prononce aussi <em>Da</em>, mais peut signifier « qui », « que » ou « quoi » ; <em>Da Mirne</em> signifie « qui est riche » (celui qui a).</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-4" data-view="fiche-signe-4" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 04</span></p>
+          <h1>Le signe <span lang="km">◌៎</span><br><span>Sagna thiëung kaêk.</span></h1>
+          <p class="lesson-intro">Aussi appelé Kakabat, ce signe rare est associé à quelques mots, notamment des interjections.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌៎</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Il allonge le son de la syllabe</h2><p>Le signe indique que la syllabe doit être prononcée plus longuement. Il n’apparaît toutefois que dans un petit nombre de mots.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="kaek-examples-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">EXEMPLES</p><h2 id="kaek-examples-heading">Interjection, ordre adouci et exception</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3><em>Ne</em> : une interjection</h3><p><span lang="km">នែ៎</span> se prononce <em>Ne</em>, comme « eh ! ». C’est une interjection et le signe allonge la syllabe.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3><em>Na</em> : rendre un ordre plus poli</h3><p><span lang="km">ណា៎</span> se prononce <em>Na</em> et peut adoucir un ordre. Dans <em>Prrä’yät phang Na !</em>, le sens est « soyez prudents ! ».</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3><em>Tia</em> : un cas particulier</h3><p><em>Tia</em>, « oui » dans la forme féminine, est présenté comme une exception. La voyelle <span lang="km">◌ះ</span>, également appelée <em>Rrèr mouk</em>, est ici associée au signe : elle raccourcit habituellement les sons, mais la combinaison produit une longueur intermédiaire. La consonne Sa contribue également à allonger le son.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-5" data-view="fiche-signe-5" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 05</span></p>
+          <h1>Le signe <span lang="km">◌៊</span><br><span>Trreye sap.</span></h1>
+          <p class="lesson-intro">D’origine pali, le Trreye sap modifie la série de certaines consonnes et, par conséquent, la lecture de la voyelle qui leur est associée.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌៊</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>De la série « â » à la série « ô »</h2><p>Sur certaines consonnes, le signe fait passer la lecture de la série « â » à la série « ô ». Les consonnes concernées dans les exemples sont Ba, Sa, Ha et A.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="trreye-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="trreye-cases-heading">Consonnes et voyelles associées</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Changement de série</h3><p>Les exemples donnent les correspondances Ba → Bo, Sa → So, Ha → Ho et A → O lorsque la consonne porte le Trreye sap. La voyelle associée se lit alors selon la série modifiée.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Exemple : <em>Si</em>, « manger »</h3><p>Le mot <span lang="km">ស៊ី</span> (<em>Si</em>) est construit avec Sa, le Trreye sap et la voyelle i. La consonne passe dans la série « ô » ; la voyelle i se lit avec cette série.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Quand deux signes devraient occuper la même place</h3><p>Une voyelle et le Trreye sap ne peuvent pas toujours être placés ensemble au-dessus de la consonne. Dans ce cas, le Trreye sap est remplacé par un signe en forme de petite virgule placé sous la consonne porteuse. Le mot <em>Si</em> illustre ce type de remplacement.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-6" data-view="fiche-signe-6" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 06</span></p>
+          <h1>Le signe <span lang="km">◌៌</span><br><span>Rro’bate.</span></h1>
+          <p class="lesson-intro">D’origine pali, le Rro’bate peut allonger une voyelle, rendre muette la consonne qui le porte dans certains groupes, ou remplacer le son de Rro.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌៌</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Un « a » long, avec des cas particuliers</h2><p>Placée au-dessus d’une consonne, la marque entraîne généralement un son « a » long. La consonne porteuse et les consonnes voisines peuvent toutefois modifier le résultat.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="rrobate-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="rrobate-cases-heading">Longueur, consonne muette et son Rra</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Allongement du son « a »</h3><p>Dans <em>Poa</em>, qui signifie « couleur », l’association de la consonne et du Rro’bate forme un « a » long. Le mot pali <em>Woappathoa</em> (« culture ») illustre aussi un mot complexe où le signe contribue à former la syllabe longue <em>thoa</em>.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>La consonne porteuse peut ne pas se prononcer</h3><p>Lorsque le Rro’bate est associé à une consonne qui suit une autre consonne porteuse d’une voyelle, la consonne surmontée du signe peut devenir muette. C’est le cas du mot désignant l’« oreille » du roi : le signe agit dans la combinaison, sans faire entendre la consonne porteuse.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Le son peut s’allonger dans la dernière syllabe</h3><p><em>Bopir</em> (« Est ») et <em>Thane’sour</em> (« paradis ») montrent le Rro’bate dans des syllabes finales. Dans <em>Bopir</em>, la voyelle <em>ir</em> reste audible et le signe allonge le son de la syllabe.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">04</span><div><h3>Le signe peut remplacer Rro</h3><p>Dans le mot de pleine lune <em>Pégne Bo’rrä’mèye</em>, le Rro’bate remplace la consonne Rro et lui donne le son Rra. Il ne faut donc pas appliquer uniquement la règle du « a » long sans examiner le mot.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-7" data-view="fiche-signe-7" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 07</span></p>
+          <h1>Le signe <span lang="km">◌ះ</span><br><span>Rrèr mouk.</span></h1>
+          <p class="lesson-intro">D’origine sanskrite, le Rrèr mouk a plusieurs fonctions : il sert à noter des voyelles brèves et influe aussi sur la prononciation des consonnes auxquelles il est associé.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌ះ</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Une lecture liée à la série et à la voyelle</h2><p>Le son obtenu dépend du groupe de consonnes, de la voyelle et des lettres voisines. Le signe peut raccourcir un son, former une voyelle brève ou participer à une prononciation particulière.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="rrermouk-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="rrermouk-cases-heading">Voyelles brèves et exceptions</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Voyelles courtes dans les mots pali ou sanskrits</h3><p>Le signe peut noter une voyelle courte : une lecture « a » dans le groupe « â » ou « èr » dans le groupe « ô ». Les exemples comprennent <em>Khla’</em> (« quelques-uns »), <em>Phter</em> (« maison ») et <em>Tre’ri</em> (« penser »), dont les deux syllabes illustrent respectivement les groupes « â » et « ô ». Les captures montrent aussi <em>Tio’</em> (« descendre »), <em>Pou’</em> (« bouillir »), <em>Phe’</em> (« cendre »), <em>Ni’</em> (« ici ») et <em>Rroté’</em> (« charrette »).</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Deux exceptions avec la voyelle <em>ao</em></h3><p>Associée à la consonne Na, la combinaison donne le son « au », comme dans <em>Pone’nau</em> (« seulement »). Associée à No, elle donne le son « ou » bref, comme dans <em>Nou’</em> (« là »). Ce sont les deux exceptions signalées pour cette combinaison.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Influence sur les consonnes et les syllabes</h3><p>Le signe influe aussi sur la prononciation des consonnes auxquelles il est associé. Dans le groupe « â », les exemples <em>Sma’</em> (« sincère ») et <em>Doit Tchna’</em> (« comme cela ») illustrent une lecture avec « ao ». Dans le groupe « ô », les captures montrent <em>Tchmou’e</em> (« nom »), <em>Stèr’</em> (« engorgement ») et <em>Tiarra’tia</em> (« circulation routière »). Le son dépend donc de la consonne et de la voyelle ; il ne faut pas attribuer une valeur fixe au Rrèr mouk.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-8" data-view="fiche-signe-8" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 08</span></p>
+          <h1>Le signe <span lang="km">◌័</span><br><span>Saing’yo.</span></h1>
+          <p class="lesson-intro">Le Saing’yo, d’origine pali et sanskrite, modifie la voyelle et le ton de la syllabe. Le résultat dépend de la série de la consonne et des lettres qui suivent.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌័</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Plusieurs lectures selon la série et la consonne suivante</h2><p>Dans le groupe « â », le son est généralement aigu et proche de « a ». Dans le groupe « ô », il est généralement proche de « oa ». Des consonnes finales peuvent modifier ces sons.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="saingyo-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="saingyo-cases-heading">Groupe « â » et groupe « ô »</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Groupe « â » : son aigu « a »</h3><p>La lecture générale est un « a » aigu, comme dans <em>Prräyät</em> (« attention ! »). Le signe peut ensuite prendre des sons particuliers selon la consonne qui suit.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Après Rro : « eur »</h3><p>Lorsque la consonne Rro suit le Saing’yo, le son peut devenir « eur ». Exemple : <em>Phlae Beur</em>, « avocat ».</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Après Yo : « aye »</h3><p>Lorsque Yo suit le signe, le son devient « aye », comme dans <em>A’laye</em> (« aimer tendrement ») et <em>A’namaye</em> (« hygiène »).</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">04</span><div><h3>Après G’no : « aing »</h3><p>Lorsque G’no suit le signe, on obtient « aing », comme dans <em>Nôm’ paing</em> (« pain »). Cet exemple associe également le Saing’yo au Thmègne Kandol.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">05</span><div><h3>Groupe « ô » : « oa » ou « èye »</h3><p>Dans le groupe « ô », le son est proche de « oa », comme dans <em>A’koa’deong</em> (« accordéon ») et <em>Säm’poane</em> (« alliance »). Si Yo suit le signe, la lecture devient « èye », comme dans <em>Wèye</em> (« âge »).</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-9" data-view="fiche-signe-9" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 09</span></p>
+          <h1>Le signe <span lang="km">◌៉</span><br><span>Thmègne Kandol.</span></h1>
+          <p class="lesson-intro">Son nom évoque les « dents de souris » ; le signe est aussi appelé Mou’sè’ka’toane en pali. Il modifie la série de certaines consonnes.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌៉</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>De certaines consonnes « ô » vers « â »</h2><p>Sur plusieurs consonnes du groupe « ô », le Thmègne Kandol les fait passer dans le groupe « â ». Le changement est propre à chaque consonne ; Ba constitue un cas particulier.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="thmegne-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="thmegne-cases-heading">Changements de consonnes et combinaisons</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Correspondances entre les groupes</h3><p>Les captures donnent notamment ces lectures : G’no → G’na, Nio/Gno → Nia/Gna, No → Na, Mo → Ma, Yo → Ya, Rro → Rra, Lo → La et Wo → Wa. La voyelle associée se lit alors selon la nouvelle série.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>L’exception de Ba</h3><p>Sur <span lang="km">ប</span> (Ba), le signe donne le son Pa, mais ne fait pas changer la consonne de groupe. Les exemples <em>Maong</em> (« heure ») et <em>Niam</em> (« manger ») illustrent aussi le changement de série de Mo et Nio.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Deux signes ne se superposent pas toujours</h3><p>Deux diacritiques ne peuvent pas nécessairement occuper ensemble le dessus d’une consonne. Dans <em>Nôm’ paing</em>, le Thmègne Kandol est remplacé par une marque en forme de virgule sous Ba afin de laisser le dessus disponible au Saing’yo. Le mot combine ainsi deux signes sans les empiler.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-10" data-view="fiche-signe-10" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 10</span></p>
+          <h1>Le signe <span lang="km">◌់</span><br><span>Bantà.</span></h1>
+          <p class="lesson-intro">D’origine pali, le Bantà se place sur une consonne finale. Il accentue et raccourcit le son de la syllabe à laquelle cette consonne appartient.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌់</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Un signe final qui raccourcit la syllabe</h2><p>Le son exact dépend de la consonne portant le signe et de la voyelle qui précède. Dans le groupe « ô », les exemples montrent plusieurs résultats possibles : « oa », « èr » ou « ou’e ».</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="banta-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="banta-cases-heading">Sons selon le groupe et la voyelle</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Groupe « â » : accentuer et raccourcir</h3><p>Le Bantà raccourcit le son de la syllabe et accentue la consonne du groupe « â ». Exemples : <em>Rrobà’</em> (« de/à soi, ma… »), <em>Dàl’</em> (« à, jusqu’à… »), <em>Thnà’</em> (« classe, niveau de classe ») et <em>Tchlà’</em> (« graver »).</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Groupe « ô » : son « oa »</h3><p>Le signe peut donner « oa » : <em>Toal</em> (« démuni, sans le sou »), <em>Rroap</em> (« compter ») et <em>Koat</em> (« lui »). Les captures précisent que, sans le Bantà, certaines de ces formes se prononceraient autrement, par exemple <em>Tìrle</em> ou <em>Kirp</em>.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Groupe « ô » : son « èr »</h3><p>Avec la voyelle « ir » suivie de Ka surmonté du Bantà, on obtient « èr » : <em>Lèr’</em> (« cacher quelque chose »), <em>Thlèr’</em> (« tomber ») et <em>Rrèr’tèr’</em> (« accueillant, amical »).</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">04</span><div><h3>Groupe « ô » : son « ou’e » en fin de syllabe</h3><p>Lorsque la syllabe finale se termine par Ka portant le signe et n’est pas précédée d’une voyelle, la lecture peut devenir « ou’e » : <em>Lou’e</em> (« vendre »), <em>Rrou’e</em> (« vivre, habiter »), <em>Pou’e</em> (« serpent »), <em>Kou’e</em> (« frapper », aussi « faire la lessive ») et <em>Thirrolou’e poa</em> (« teindre le tissu »).</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-11" data-view="fiche-signe-11" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 11</span></p>
+          <h1>Le signe <span lang="km">◌៍</span><br><span>Pä’dè’sète.</span></h1>
+          <p class="lesson-intro">D’origine pali, ce signe est aussi nommé <em>Toane dèr khirt</em>. Placé au-dessus d’une consonne, il indique qu’elle ne se prononce pas.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌៍</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>La consonne surmontée devient muette</h2><p>Le mot conserve les autres sons de sa composition : seule la consonne portant le Pä’dè’sète est neutralisée.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="padessete-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="padessete-cases-heading">Consonne finale et mots empruntés</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>La dernière consonne d’« exemple »</h3><p>Dans <em>O’ut’ir’hà</em> (« exemple »), la consonne finale Na porte le signe et ne se prononce pas.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Un mot dérivé du français : « ciment »</h3><p>Dans <em>Si’mang</em> (« ciment »), la consonne Ta finale est muette. Le mot khmer a été adapté à partir de l’écriture française.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Plusieurs diacritiques dans le même mot</h3><p>Un mot peut contenir plusieurs signes. <em>Si’mang</em> réunit notamment le Trreye sap, le Thmègne Kandol et le Pä’dè’sète : chacun agit sur la consonne ou la voyelle qu’il accompagne, et la consonne marquée par le Pä’dè’sète reste muette.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-signe-12" data-view="fiche-signe-12" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS SIGNE <span class="lesson-index">FICHE 12</span></p>
+          <h1>Le signe <span lang="km">◌ៈ</span><br><span>Tiot pi.</span></h1>
+          <p class="lesson-intro">D’origine pali, le Tiot pi est formé de deux points. Il marque une terminaison très brève et très aiguë.</p>
+          <div class="lesson-highlight">
+            <span class="lesson-highlight-mark" lang="km">◌ៈ</span>
+            <div><p class="module-kicker">RÈGLE PRINCIPALE</p><h2>Une finale plus brève que les sons déjà étudiés</h2><p>En fin de mot, le signe donne un « a » très aigu et très bref dans le groupe « â », ou un « èr » très aigu et très bref dans le groupe « ô ». Ces sons sont encore plus brefs qu’avec le Rrèr mouk ou le Bantà.</p></div>
+          </div>
+          <section class="lesson-section" aria-labelledby="tiotpi-cases-heading">
+            <div class="lesson-section-heading"><div><p class="module-kicker">CAS ILLUSTRÉS</p><h2 id="tiotpi-cases-heading">Finales « a » et « èr », et signe de ponctuation</h2></div></div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Groupe « â » : un « a » aigu et très bref</h3><p><em>Lèrkhanà</em> (« propriété d’un objet ») illustre la terminaison en « a ». La composition montrée dans la capture associe notamment le Tiot pi à la syllabe finale.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Groupe « ô » : un « èr » aigu et très bref</h3><p>Pour les consonnes du groupe « ô » dans certains mots d’origine pali, la règle illustrée est la suivante : suivie de Ka, la consonne donne un son « èr ». Exemples : <em>Sathir rroná</em> (« public, publique »), <em>Thou rrèr’</em> (« affaires, entreprises ») et <em>Phir wer’</em> (« état, aspect »).</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>À ne pas confondre avec les deux-points</h3><p>Le signe est un diacritique lorsqu’il est attaché à une consonne. S’il n’est pas accolé à une consonne, les deux points correspondent au signe de ponctuation utilisé pour une énumération, une citation ou une explication.</p></div></article>
+            </div>
+          </section>
+          <a class="back-link" href="#fiche-signe-2" data-page="fiche-signe-2">← Retour au panorama des signes</a>
+        </section>
+
+        <section class="page-view secondary-view" id="page-vocabulaire" data-view="vocabulaire" hidden>
+          <div class="rubric-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> VOTRE PARCOURS</p>
+              <h1>Le<br><span>vocabulaire.</span></h1>
+            </div>
+          </div>
+          <p class="lesson-intro">Découvrez les mots et expressions indispensables pour commencer à échanger en khmer.</p>
+          <div class="lesson-list">
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-1" data-page="fiche-vocabulaire-1">
+              <span class="lesson-row-number">01</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 01</span>
+                <span class="lesson-row-title">Les indispensables</span>
+                <span class="lesson-row-description">Saluer, remercier et échanger au quotidien.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-9" data-page="fiche-vocabulaire-9">
+              <span class="lesson-row-number">02</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 02</span><span class="lesson-row-title">Les mots de l’alphabet</span><span class="lesson-row-description">Les mots associés aux images des 33 consonnes.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-2" data-page="fiche-vocabulaire-2">
+              <span class="lesson-row-number">03</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 03</span><span class="lesson-row-title">Tuk-tuk et déplacements</span><span class="lesson-row-description">Indiquer une destination et se diriger.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-3" data-page="fiche-vocabulaire-3">
+              <span class="lesson-row-number">04</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 04</span><span class="lesson-row-title">Négocier un prix</span><span class="lesson-row-description">Parler prix et paiement.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-4" data-page="fiche-vocabulaire-4">
+              <span class="lesson-row-number">05</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 05</span><span class="lesson-row-title">Au restaurant</span><span class="lesson-row-description">Commander et demander l’addition.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-5" data-page="fiche-vocabulaire-5">
+              <span class="lesson-row-number">06</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 06</span><span class="lesson-row-title">Au marché</span><span class="lesson-row-description">Regarder et faire ses achats.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-6" data-page="fiche-vocabulaire-6">
+              <span class="lesson-row-number">07</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 07</span><span class="lesson-row-title">À l’hôtel</span><span class="lesson-row-description">Parler de sa chambre et de son séjour.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-7" data-page="fiche-vocabulaire-7">
+              <span class="lesson-row-number">08</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 08</span><span class="lesson-row-title">Chez le médecin et à la pharmacie</span><span class="lesson-row-description">Exprimer un problème de santé.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-vocabulaire-8" data-page="fiche-vocabulaire-8">
+              <span class="lesson-row-number">09</span><span class="lesson-row-copy"><span class="module-kicker">FICHE 09</span><span class="lesson-row-title">Urgences</span><span class="lesson-row-description">Demander de l’aide et signaler un danger.</span></span><span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+          <a class="back-link" href="#accueil" data-page="accueil">← Retour à la vue d’ensemble</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-1" data-view="fiche-vocabulaire-1" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 01</span></p>
+          <h1>Les <span>indispensables.</span></h1>
+          <section class="lesson-section vocabulary-section" aria-labelledby="vocabulary-greetings">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">SALUER</p><h2 id="vocabulary-greetings">Saluer : les mots et le geste</h2></div>
+            </div>
+            <p class="language-overview-intro">Voici quelques mots pour commencer, parmi ceux que vous prononcerez le plus souvent :</p>
+            <div class="language-overview-grid">
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">01</span>
+                <div><p class="module-kicker">BONJOUR, COURANT</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/01-salut.wav">សួស្តី</h3><p class="vocabulary-pronunciation">Suosdei / soua-sdëi</p><p>Le salut de tous les jours, sans cérémonie.</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">02</span>
+                <div><p class="module-kicker">BONJOUR, RESPECTUEUX</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/02-bonjour-respectueux.wav">ជំរាបសួរ</h3><p class="vocabulary-pronunciation">Chomreap suor</p><p>Pour une personne âgée, un moine ou quelqu’un à qui l’on doit le respect.</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">03</span>
+                <div><p class="module-kicker">MERCI</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/03-merci.wav">អរគុណ</h3><p class="vocabulary-pronunciation">Orkun / ââ-koun</p><p>Le mot qui fait sourire à coup sûr. « Merci beaucoup » se dit <em>orkun chraen</em>.</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">04</span>
+                <div><p class="module-kicker">AU REVOIR</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/04-au-revoir.wav">ជំរាបលា / លាហើយ</h3><p class="vocabulary-pronunciation">Chomreap lea / lia-haeuy</p><p>La première formule est respectueuse. Entre proches, on dira plutôt <em>lea sen haeuy</em>.</p></div>
+              </article>
+            </div>
+            <p class="vocabulary-gesture">Ces mots s’accompagnent souvent d’un geste, le sampeah : les paumes jointes, comme pour une prière, et une légère inclinaison. Plus les mains montent et plus la tête s’incline, plus le respect exprimé est grand. Le sampeah sert aussi à remercier ou à s’excuser.</p>
+          </section>
+          <section class="lesson-section" aria-labelledby="vocabulary-everyday">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">AU QUOTIDIEN</p><h2 id="vocabulary-everyday">Les mots utiles</h2></div>
+            </div>
+            <div class="language-overview-grid">
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">05</span>
+                <div><p class="module-kicker">OUI, DIT PAR UN HOMME</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/05-oui-homme.wav">បាទ</h3><p class="vocabulary-pronunciation">baat</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">06</span>
+                <div><p class="module-kicker">OUI, DIT PAR UNE FEMME</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/06-oui-femme.wav">ចាស</h3><p class="vocabulary-pronunciation">tchaa</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">07</span>
+                <div><p class="module-kicker">NON</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/07-non.wav">ទេ</h3><p class="vocabulary-pronunciation">té</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">08</span>
+                <div><p class="module-kicker">PARDON / EXCUSEZ-MOI</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/08-pardon.wav">សុំទោស</h3><p class="vocabulary-pronunciation">som-toh</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">09</span>
+                <div><p class="module-kicker">S’IL VOUS PLAÎT</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/09-sil-vous-plait.wav">សូម</h3><p class="vocabulary-pronunciation">sôm</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">10</span>
+                <div><p class="module-kicker">COMBIEN ?</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/10-combien.wav">ថ្លៃប៉ុន្មាន</h3><p class="vocabulary-pronunciation">tlaï pon-maan</p></div>
+              </article>
+              <article class="reading-step vocabulary-card">
+                <span class="step-number">11</span>
+                <div><p class="module-kicker">C’EST BON / DÉLICIEUX</p><h3 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-1/11-delicieux.wav">ឆ្ងាញ់</h3><p class="vocabulary-pronunciation">chngagn</p></div>
+              </article>
+            </div>
+          </section>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-9" data-view="fiche-vocabulaire-9" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 02</span></p>
+          <h1>Les mots<br><span>de l’alphabet.</span></h1>
+          <p class="lesson-intro">Découvre les mots associés aux images, dans l’ordre des 33 consonnes khmères. Les prononciations sont des indications simplifiées.</p>
+          <div class="language-overview-grid alphabet-vocabulary-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ក</span><div><p class="module-kicker">HÉRON</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/01.wav">កុក</h2><p class="vocabulary-pronunciation">kok</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/01.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ខ</span><div><p class="module-kicker">TIGRE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/02.wav">ខ្លា</h2><p class="vocabulary-pronunciation">khla</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/02.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">គ</span><div><p class="module-kicker">VACHE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/03.wav">គោ</h2><p class="vocabulary-pronunciation">ko</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/03.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឃ</span><div><p class="module-kicker">ABEILLE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/04.wav">ឃ្មុំ</h2><p class="vocabulary-pronunciation">khmoum</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/04.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ង</span><div><p class="module-kicker">COQUILLAGE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/05.wav">ងាវ</h2><p class="vocabulary-pronunciation">ngéav</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/05.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ច</span><div><p class="module-kicker">MOINEAU</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/06.wav">ចាប</h2><p class="vocabulary-pronunciation">tchap</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/06.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឆ</span><div><p class="module-kicker">PARAPLUIE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/07.wav">ឆ័ត្រ</h2><p class="vocabulary-pronunciation">tchat</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/07.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ជ</span><div><p class="module-kicker">COCHON</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/08.wav">ជ្រូក</h2><p class="vocabulary-pronunciation">tchrouk</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/08.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឈ</span><div><p class="module-kicker">BOIS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/09.wav">ឈើ</h2><p class="vocabulary-pronunciation">tcheu</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/09.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ញ</span><div><p class="module-kicker">MARTEAU</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/10.wav">ញញួរ</h2><p class="vocabulary-pronunciation">gno-gnoua</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/10.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ដ</span><div><p class="module-kicker">ÉLÉPHANT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/11.wav">ដំរី</h2><p class="vocabulary-pronunciation">dam-reï</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/11.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឋ</span><div><p class="module-kicker">GARE / STATION</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/12.wav">ឋានីយ</h2><p class="vocabulary-pronunciation">tha-ni</p><p>On rencontre plus souvent la forme <span lang="km">ស្ថានីយ</span>.</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/12.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឌ</span><div><p class="module-kicker">CHRYSALIDE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/13.wav">ឌុកឌឿ</h2><p class="vocabulary-pronunciation">douk-dœu</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/13.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឍ</span><div><p class="module-kicker">CYGNE / OIE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/14.wav">ឍាមរា</h2><p class="vocabulary-pronunciation">théa-mo-réa</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/14.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ណ</span><div><p class="module-kicker">NEM</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/15.wav">ណែម</h2><p class="vocabulary-pronunciation">naèm</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/15.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ត</span><div><p class="module-kicker">POISSON</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/16.wav">ត្រី</h2><p class="vocabulary-pronunciation">treï</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/16.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ថ</span><div><p class="module-kicker">VASE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/17.wav">ថូ</h2><p class="vocabulary-pronunciation">tho</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/17.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ទ</span><div><p class="module-kicker">POUSSE DE BAMBOU</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/18.wav">ទំពាំង</h2><p class="vocabulary-pronunciation">toum-péang</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/18.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ធ</span><div><p class="module-kicker">DENT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/19.wav">ធ្មេញ</h2><p class="vocabulary-pronunciation">thmégn</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/19.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ន</span><div><p class="module-kicker">GÂTEAU</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/20.wav">នំ</h2><p class="vocabulary-pronunciation">nom</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/20.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ប</span><div><p class="module-kicker">ÉCREVISSE / HOMARD</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/21.wav">បង្កង</h2><p class="vocabulary-pronunciation">bâng-kâng</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/21.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ផ</span><div><p class="module-kicker">FLEUR</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/22.wav">ផ្កា</h2><p class="vocabulary-pronunciation">phka</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/22.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ព</span><div><p class="module-kicker">MAÏS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/23.wav">ពោត</h2><p class="vocabulary-pronunciation">pot</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/23.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ភ</span><div><p class="module-kicker">MONTAGNE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/24.wav">ភ្នំ</h2><p class="vocabulary-pronunciation">phnom</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/24.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ម</span><div><p class="module-kicker">POULE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/25.wav">មាន់</h2><p class="vocabulary-pronunciation">moan</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/25.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">យ</span><div><p class="module-kicker">AVION</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/26.wav">យន្តហោះ</h2><p class="vocabulary-pronunciation">yon-hoh</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/26.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">រ</span><div><p class="module-kicker">MOUCHE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/27.wav">រុយ</h2><p class="vocabulary-pronunciation">rouy</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/27.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ល</span><div><p class="module-kicker">ÂNE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/28.wav">លា</h2><p class="vocabulary-pronunciation">léa</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/28.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">វ</span><div><p class="module-kicker">LOUCHE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/29.wav">វែក</h2><p class="vocabulary-pronunciation">vaèk</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/29.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ស</span><div><p class="module-kicker">CLÉ</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/30.wav">សោ</h2><p class="vocabulary-pronunciation">sao</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/30.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ហ</span><div><p class="module-kicker">CYGNE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/31.wav">ហង្ស</h2><p class="vocabulary-pronunciation">hâng</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/31.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">ឡ</span><div><p class="module-kicker">VOITURE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/32.wav">ឡាន</h2><p class="vocabulary-pronunciation">lan</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/32.png" alt="" loading="lazy"></article>
+            <article class="reading-step vocabulary-card"><span class="step-number" lang="km">អ</span><div><p class="module-kicker">TORTUE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-2/33.wav">អណ្ដើក</h2><p class="vocabulary-pronunciation">an-daœk</p></div><img class="alphabet-vocabulary-image" src="images/alphabet-vocabulaire/33.png" alt="" loading="lazy"></article>
+          </div>
+          <aside class="source-note" aria-label="Source des illustrations">
+            <span>ILLUSTRATIONS DE RÉFÉRENCE</span>
+            <a href="https://langues-asiatiques.com/apprendre-lalphabet-khmer-les-consonnes/" target="_blank" rel="noopener noreferrer">Langues Asiatiques — Les consonnes <span aria-hidden="true">↗</span></a>
+          </aside>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-2" data-view="fiche-vocabulaire-2" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 03</span></p>
+          <h1>Tuk-tuk et<br><span>déplacements.</span></h1>
+          <p class="lesson-intro">Pour indiquer votre destination et vous orienter.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">JE VEUX ALLER À...</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/01.wav">ខ្ញុំចង់ទៅ...</h2><p class="vocabulary-pronunciation">knyom tchang tov...</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">OÙ EST... ?</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/02.wav">នៅឯណា</h2><p class="vocabulary-pronunciation">nov ae-na ?</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">ARRÊTEZ-VOUS ICI</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/03.wav">ឈប់ទីនេះ</h2><p class="vocabulary-pronunciation">chop ti-nih</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">TOUT DROIT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/04.wav">ត្រង់</h2><p class="vocabulary-pronunciation">trâng</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">À GAUCHE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/05.wav">ឆ្វេង</h2><p class="vocabulary-pronunciation">chvéng</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">À DROITE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/06.wav">ស្តាំ</h2><p class="vocabulary-pronunciation">sdam</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">07</span><div><p class="module-kicker">DOUCEMENT, S’IL VOUS PLAÎT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/07.wav">សូមបើកយឺតៗ</h2><p class="vocabulary-pronunciation">sôm baeuk yeut-yeut</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">08</span><div><p class="module-kicker">ATTENDEZ-MOI</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/08.wav">ចាំខ្ញុំ</h2><p class="vocabulary-pronunciation">tcham knyom</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">09</span><div><p class="module-kicker">C’EST LOIN ?</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/09.wav">ឆ្ងាយទេ</h2><p class="vocabulary-pronunciation">chngaï té ?</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">10</span><div><p class="module-kicker">L’HÔTEL</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/10.wav">សណ្ឋាគារ</h2><p class="vocabulary-pronunciation">sânn-tha-kia</p></div></article>
+          </div>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-3" data-view="fiche-vocabulaire-3" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 04</span></p>
+          <h1>Négocier<br><span>un prix.</span></h1>
+          <p class="lesson-intro">Pour parler prix et paiement.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">COMBIEN ÇA COÛTE ?</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/11.wav">ថ្លៃប៉ុន្មាន</h2><p class="vocabulary-pronunciation">tlaï pon-maan ?</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">C’EST TROP CHER</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/12.wav">ថ្លៃណាស់</h2><p class="vocabulary-pronunciation">tlaï nah</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">BAISSEZ UN PEU LE PRIX</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/13.wav">ចុះថ្លៃបន្តិច</h2><p class="vocabulary-pronunciation">tchoh tlaï bân-teitch</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">PAS CHER</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/14.wav">ថោក</h2><p class="vocabulary-pronunciation">thaok</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">D’ACCORD</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/15.wav">យល់ព្រម</h2><p class="vocabulary-pronunciation">yôl prôm</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">JE NE VEUX PAS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/16.wav">ខ្ញុំមិនចង់បានទេ</h2><p class="vocabulary-pronunciation">knyom min tchang baan té</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">07</span><div><p class="module-kicker">EN DOLLARS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/17.wav">ជាដុល្លារ</h2><p class="vocabulary-pronunciation">tchia dol-la</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">08</span><div><p class="module-kicker">EN RIELS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/18.wav">ជារៀល</h2><p class="vocabulary-pronunciation">tchia riel</p></div></article>
+          </div>
+          <p class="vocabulary-gesture">Au Cambodge, dollars et riels sont tous deux utilisés.</p>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-4" data-view="fiche-vocabulaire-4" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 05</span></p>
+          <h1>Au<br><span>restaurant.</span></h1>
+          <p class="lesson-intro">Pour commander et demander l’addition.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">LE MENU, S’IL VOUS PLAÎT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/19.wav">សូមម៉ឺនុយ</h2><p class="vocabulary-pronunciation">sôm meu-nuy</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">DE L’EAU</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/20.wav">ទឹក</h2><p class="vocabulary-pronunciation">teuk</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">DU RIZ</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/21.wav">បាយ</h2><p class="vocabulary-pronunciation">baï</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">UN CAFÉ</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/22.wav">កាហ្វេ</h2><p class="vocabulary-pronunciation">ka-fé</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">UNE BIÈRE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/23.wav">ស្រាបៀរ</h2><p class="vocabulary-pronunciation">sra-bia</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">SANS GLAÇONS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/24.wav">អត់ទឹកកក</h2><p class="vocabulary-pronunciation">ot teuk-kâk</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">07</span><div><p class="module-kicker">PAS PIMENTÉ</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/25.wav">អត់ហឹរ</h2><p class="vocabulary-pronunciation">ot heu</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">08</span><div><p class="module-kicker">SANS SUCRE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/26.wav">អត់ស្ករ</h2><p class="vocabulary-pronunciation">ot skâ</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">09</span><div><p class="module-kicker">JE SUIS VÉGÉTARIEN</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/27.wav">ខ្ញុំញ៉ាំបួស</h2><p class="vocabulary-pronunciation">knyom gnam bouoh</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">10</span><div><p class="module-kicker">C’EST DÉLICIEUX</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/28.wav">ឆ្ងាញ់ណាស់</h2><p class="vocabulary-pronunciation">chngagn nah</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">11</span><div><p class="module-kicker">L’ADDITION</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/29.wav">គិតលុយ</h2><p class="vocabulary-pronunciation">keut louy</p></div></article>
+          </div>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-5" data-view="fiche-vocabulaire-5" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 06</span></p>
+          <h1>Au<br><span>marché.</span></h1>
+          <p class="lesson-intro">Pour regarder et faire vos achats.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">LE MARCHÉ</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/30.wav">ផ្សារ</h2><p class="vocabulary-pronunciation">psaa</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">JE VEUX ACHETER ÇA</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/31.wav">ខ្ញុំចង់ទិញនេះ</h2><p class="vocabulary-pronunciation">knyom tchang tign nih</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">JE REGARDE SEULEMENT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/32.wav">មើលតែប៉ុណ្ណោះ</h2><p class="vocabulary-pronunciation">meul tae pon-noh</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">AVEZ-VOUS... ?</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/33.wav">មានទេ</h2><p class="vocabulary-pronunciation">mien té ?</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">UN FRUIT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/34.wav">ផ្លែឈើ</h2><p class="vocabulary-pronunciation">plae-chheu</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">UN SAC</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/35.wav">កាបូប</h2><p class="vocabulary-pronunciation">ka-boap</p></div></article>
+          </div>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-6" data-view="fiche-vocabulaire-6" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 07</span></p>
+          <h1>À<br><span>l’hôtel.</span></h1>
+          <p class="lesson-intro">Pour parler de votre chambre et de votre séjour.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">J’AI UNE RÉSERVATION</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/36.wav">ខ្ញុំមានកក់បន្ទប់</h2><p class="vocabulary-pronunciation">knyom mien kâk bân-top</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">UNE CHAMBRE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/37.wav">បន្ទប់</h2><p class="vocabulary-pronunciation">bân-top</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">LA CLÉ</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/38.wav">កូនសោ</h2><p class="vocabulary-pronunciation">kon-sao</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">LA CLIMATISATION</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/39.wav">ម៉ាស៊ីនត្រជាក់</h2><p class="vocabulary-pronunciation">ma-sin trâ-tcheak</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">ÇA NE MARCHE PAS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/40.wav">វាខូច</h2><p class="vocabulary-pronunciation">via khoutch</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">LE WIFI</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/41.wav">វ៉ាយហ្វាយ</h2><p class="vocabulary-pronunciation">waï-faï</p></div></article>
+          </div>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-7" data-view="fiche-vocabulaire-7" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 08</span></p>
+          <h1>Chez le médecin<br><span>et à la pharmacie.</span></h1>
+          <p class="lesson-intro">Pour exprimer un problème de santé.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">JE SUIS MALADE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/42.wav">ខ្ញុំឈឺ</h2><p class="vocabulary-pronunciation">knyom chheu</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">J’AI MAL AU VENTRE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/43.wav">ខ្ញុំឈឺពោះ</h2><p class="vocabulary-pronunciation">knyom chheu pouoh</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">J’AI DE LA FIÈVRE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/44.wav">ខ្ញុំក្តៅខ្លួន</h2><p class="vocabulary-pronunciation">knyom kdav khluon</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">UN MÉDICAMENT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/45.wav">ថ្នាំ</h2><p class="vocabulary-pronunciation">tnam</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">LA PHARMACIE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/46.wav">ឱសថស្ថាន</h2><p class="vocabulary-pronunciation">ao-sât-sthan</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">L’HÔPITAL</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/47.wav">មន្ទីរពេទ្យ</h2><p class="vocabulary-pronunciation">mon-ti pèt</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">07</span><div><p class="module-kicker">UN DOCTEUR</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/48.wav">គ្រូពេទ្យ</h2><p class="vocabulary-pronunciation">krou pèt</p></div></article>
+          </div>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-vocabulaire-8" data-view="fiche-vocabulaire-8" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS VOCABULAIRE <span class="lesson-index">FICHE 09</span></p>
+          <h1><span>Urgences.</span></h1>
+          <p class="lesson-intro">Pour demander de l’aide et signaler un danger.</p>
+          <div class="language-overview-grid">
+            <article class="reading-step vocabulary-card"><span class="step-number">01</span><div><p class="module-kicker">AU SECOURS !</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/49.wav">ជួយផង</h2><p class="vocabulary-pronunciation">tchuoy phâng !</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">02</span><div><p class="module-kicker">APPELEZ LA POLICE</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/50.wav">ហៅប៉ូលិស</h2><p class="vocabulary-pronunciation">hav po-lih</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">03</span><div><p class="module-kicker">J’AI PERDU MON PASSEPORT</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/51.wav">ខ្ញុំបាត់លិខិតឆ្លងដែន</h2><p class="vocabulary-pronunciation">knyom bat li-kit chlâng-daen</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">04</span><div><p class="module-kicker">DANGER</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/52.wav">គ្រោះថ្នាក់</h2><p class="vocabulary-pronunciation">kroh-tnak</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">05</span><div><p class="module-kicker">JE NE COMPRENDS PAS</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/53.wav">ខ្ញុំមិនយល់ទេ</h2><p class="vocabulary-pronunciation">knyom min yôl té</p></div></article>
+            <article class="reading-step vocabulary-card"><span class="step-number">06</span><div><p class="module-kicker">PARLEZ-VOUS ANGLAIS ?</p><h2 class="vocabulary-khmer" lang="km" data-audio-source="audio/vocabulaire-3-9/54.wav">អ្នកចេះភាសាអង់គ្លេសទេ</h2><p class="vocabulary-pronunciation">neak tcheh phiea-sa ânglé té ?</p></div></article>
+          </div>
+          <a class="back-link" href="#vocabulaire" data-page="vocabulaire">← Retour aux fiches Vocabulaire</a>
+        </section>
+
+        <section class="page-view secondary-view" id="page-alphabet" data-view="alphabet" hidden>
+          <div class="rubric-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> VOTRE PARCOURS</p>
+              <h1>L’alphabet<br><span>khmer.</span></h1>
+            </div>
+            <button class="quiz-secondary-button rubric-reset" type="button" data-reset-rubric="alphabet">Réinitialiser les quiz Alphabet</button>
+          </div>
+          <p class="lesson-intro">Choisissez une fiche pour découvrir le fonctionnement et les repères de l’écriture khmère.</p>
+          <p class="exercise-storage-notice" id="alphabet-reset-notice" role="status" hidden></p>
+          <div class="lesson-list">
+            <a class="lesson-row lesson-row-theory" href="#fiche-alphabet-1" data-page="fiche-alphabet-1">
+              <span class="lesson-row-number">01</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 01</span>
+                <span class="lesson-row-title">Découvrir l’écriture khmère</span>
+                <span class="lesson-row-description">La langue khmère, son écriture et son histoire.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory lesson-row-upcoming" href="#fiche-alphabet-2" data-page="fiche-alphabet-2">
+              <span class="lesson-row-number">02</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 02</span>
+                <span class="lesson-row-title">Les consonnes khmères</span>
+                <span class="lesson-row-description">Les lettres classées par groupe articulatoire et par série.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <div class="lesson-row quiz-lesson-row">
+              <a class="lesson-row-link" href="#fiche-alphabet-3" data-page="fiche-alphabet-3">
+                <span class="lesson-row-number">03</span>
+                <span class="lesson-row-copy">
+                  <span class="module-kicker">FICHE 03</span>
+                  <span class="lesson-row-title">Quiz - Devine la lettre</span>
+                  <span class="lesson-row-description">Reconnaître chaque lettre à partir de son son phonétique.</span>
+                  <span class="lesson-row-progress">Progression : <strong id="quiz-list-found-count">0 / 33</strong><strong id="quiz-list-found-percent">0%</strong></span>
+                </span>
+              </a>
+              <button class="quiz-reset-button" id="quiz-reset" type="button">Réinitialiser</button>
+              <a class="lesson-row-action" href="#fiche-alphabet-3" data-page="fiche-alphabet-3">Lancer l’exercice <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="lesson-row quiz-lesson-row">
+              <a class="lesson-row-link" href="#fiche-alphabet-4" data-page="fiche-alphabet-4">
+                <span class="lesson-row-number">04</span>
+                <span class="lesson-row-copy">
+                  <span class="module-kicker">FICHE 04</span>
+                  <span class="lesson-row-title">Quiz - Devine le son</span>
+                  <span class="lesson-row-description">Retrouver la transcription phonétique à partir de chaque consonne khmère.</span>
+                  <span class="lesson-row-progress">Progression : <strong id="reverse-quiz-list-found-count">0 / 33</strong><strong id="reverse-quiz-list-found-percent">0%</strong></span>
+                </span>
+              </a>
+              <button class="quiz-reset-button" id="reverse-quiz-reset" type="button">Réinitialiser</button>
+              <a class="lesson-row-action" href="#fiche-alphabet-4" data-page="fiche-alphabet-4">Lancer l’exercice <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="lesson-row quiz-lesson-row">
+              <a class="lesson-row-link" href="#fiche-alphabet-5" data-page="fiche-alphabet-5">
+                <span class="lesson-row-number">05</span>
+                <span class="lesson-row-copy">
+                  <span class="module-kicker">FICHE 05</span>
+                  <span class="lesson-row-title">Quiz - Tracer les consonnes</span>
+                  <span class="lesson-row-description">Trace à partir du son : la lettre apparaît après validation du dessin.</span>
+                  <span class="lesson-row-progress">Progression : <strong id="drawing-quiz-list-found-count">0 / 33</strong><strong id="drawing-quiz-list-found-percent">0%</strong></span>
+                </span>
+              </a>
+              <button class="quiz-reset-button" id="drawing-quiz-reset" type="button">Réinitialiser</button>
+              <a class="lesson-row-action" href="#fiche-alphabet-5" data-page="fiche-alphabet-5">Lancer l’exercice <span aria-hidden="true">→</span></a>
+            </div>
+            <a class="lesson-row lesson-row-theory" href="#fiche-alphabet-6" data-page="fiche-alphabet-6">
+              <span class="lesson-row-number">06</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 06</span>
+                <span class="lesson-row-title">Les voyelles khmères</span>
+                <span class="lesson-row-description">Les voyelles sont présentées selon les séries légère et lourde.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-alphabet-7" data-page="fiche-alphabet-7">
+              <span class="lesson-row-number">10</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 10</span>
+                <span class="lesson-row-title">Les voyelles complètes / indépendantes</span>
+                <span class="lesson-row-description">Des lettres autonomes, avec leur propre valeur phonétique.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <div class="lesson-row quiz-lesson-row">
+              <a class="lesson-row-link" href="#fiche-alphabet-8" data-page="fiche-alphabet-8">
+                <span class="lesson-row-number">14</span>
+                <span class="lesson-row-copy">
+                  <span class="module-kicker">FICHE 14</span>
+                  <span class="lesson-row-title">Quiz personnalisé</span>
+                  <span class="lesson-row-description">Choisis les quiz, les lettres et le nombre de questions à travailler.</span>
+                </span>
+              </a>
+              <a class="lesson-row-action" href="#fiche-alphabet-8" data-page="fiche-alphabet-8">Configurer le quiz <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+          <a class="back-link" href="#accueil" data-page="accueil">← Retour à la vue d’ensemble</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-alphabet-1" data-view="fiche-alphabet-1" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 01</span></p>
+          <h1>Découvrir l’écriture<br><span>khmère.</span></h1>
+          <p class="lesson-intro">Avant de mémoriser les lettres, découvrons quelques repères sur la langue et son système d’écriture.</p>
+
+          <section class="lesson-section language-overview" aria-labelledby="khmer-language">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">POUR COMMENCER</p><h2 id="khmer-language">Le khmer en quelques mots</h2></div>
+            </div>
+            <p class="language-overview-intro">Langue officielle du Cambodge, le khmer appartient à la famille austroasiatique, comme le vietnamien. Voici quatre repères pour débuter :</p>
+            <div class="language-overview-grid">
+              <article class="reading-step">
+                <span class="step-number">01</span>
+                <div><h3>Pas de tons</h3><p>Contrairement au thaï et au vietnamien, le khmer standard n’est pas une langue à tons : la mélodie de la phrase ne change pas le sens des mots.</p></div>
+              </article>
+              <article class="reading-step">
+                <span class="step-number">02</span>
+                <div><h3>Pas de conjugaison</h3><p>Le verbe ne change pas de forme selon le temps ou la personne. De petits mots et le contexte permettent notamment d’indiquer le temps.</p></div>
+              </article>
+              <article class="reading-step">
+                <span class="step-number">03</span>
+                <div><h3>Ni genre ni pluriel grammatical</h3><p>Les noms n’ont pas de genre grammatical et ne changent généralement pas au pluriel : le contexte ou un nombre indique la quantité.</p></div>
+              </article>
+              <article class="reading-step">
+                <span class="step-number">04</span>
+                <div><h3>L’ordre des mots</h3><p>Comme en français, l’ordre courant est sujet, verbe, complément : « je mange du riz » se construit dans le même ordre.</p></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="lesson-highlight" aria-labelledby="alphabet-definition">
+            <span class="lesson-highlight-mark" aria-hidden="true">ក</span>
+            <div>
+              <p class="module-kicker">LE REPÈRE ESSENTIEL</p>
+              <h2 id="alphabet-definition">Un alphasyllabaire</h2>
+              <p>L’écriture khmère n’est pas un alphabet latin lettre par lettre : les consonnes forment la base des syllabes et portent une voyelle inhérente. Des signes-voyelles peuvent ensuite en préciser la prononciation.</p>
+            </div>
+          </section>
+
+          <section class="lesson-section" aria-labelledby="alphabet-structure">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">LES COMPOSANTS</p><h2 id="alphabet-structure">De quoi se compose l’écriture ?</h2></div>
+              <span class="section-aside">Quelques repères pour commencer</span>
+            </div>
+            <div class="fact-grid">
+              <article class="fact-card">
+                <span class="fact-number">33</span>
+                <h3>Consonnes</h3>
+                <p>Le socle du système. Elles appartiennent à deux séries, lourde et légère, et se classent aussi par articulation : gutturales, palatales, dentales, labiales, entre autres.</p>
+              </article>
+              <article class="fact-card">
+                <span class="fact-number">24</span>
+                <h3>Voyelles dépendantes</h3>
+                <p>Elles s’attachent à une consonne et leur son dépend notamment de sa série.</p>
+              </article>
+              <article class="fact-card">
+                <span class="fact-number">12</span>
+                <h3>Voyelles indépendantes</h3>
+                <p>Elles s’écrivent comme des lettres autonomes, sans consonne d’appui.</p>
+              </article>
+            </div>
+            <div class="card-guide">
+              <span class="card-guide-letter" aria-hidden="true">ក</span>
+              <p><strong>Sur les cartes de lettres :</strong> la lettre khmère apparaît en haut et une translittération simplifiée en bas. Dans l’alphabet interactif de la source, un clic permet aussi d’entendre sa prononciation.</p>
+            </div>
+            <p class="fact-note">Décompte présenté par la source Ling. Les signes diacritiques et la ponctuation complètent également le système.</p>
+          </section>
+
+          <section class="lesson-section" aria-labelledby="alphabet-reading">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">COMMENT ÇA FONCTIONNE</p><h2 id="alphabet-reading">Lire une syllabe, pas à pas</h2></div>
+            </div>
+            <div class="reading-steps">
+              <article class="reading-step">
+                <span class="step-number">01</span>
+                <div><h3>Repérer la consonne</h3><p>Elle donne le point de départ et appartient à la série lourde ou légère.</p></div>
+              </article>
+              <article class="reading-step">
+                <span class="step-number">02</span>
+                <div><h3>Ajouter les signes-voyelles</h3><p>Une voyelle dépendante peut se placer autour de la consonne : au-dessus, en dessous, avant ou après.</p></div>
+              </article>
+              <article class="reading-step">
+                <span class="step-number">03</span>
+                <div><h3>Observer les combinaisons</h3><p>Des consonnes peuvent se superposer et certains signes se combiner pour former des ensembles compacts.</p></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="lesson-section lesson-context" aria-labelledby="alphabet-history">
+            <div class="context-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5h16M6 19V9l6-4 6 4v10M9 19v-6h6v6"/></svg>
+            </div>
+            <div>
+              <p class="module-kicker">HISTOIRE & CULTURE</p>
+              <h2 id="alphabet-history">Une écriture façonnée par l’histoire</h2>
+              <p class="history-intro">Les traces écrites khmères remontent au VII<sup>e</sup> siècle. Les inscriptions gravées sur la pierre et le métal témoignent des premières étapes d’un système qui s’est transformé pendant plus d’un millénaire. Il a notamment été influencé par des traditions d’écriture venues de l’Inde, utilisées entre autres pour transcrire le sanskrit.</p>
+              <div class="history-timeline" aria-label="Repères chronologiques">
+                <article class="history-period">
+                  <span class="history-period-date">VII<sup>e</sup> – XIII<sup>e</sup> siècle</span>
+                  <div><h3>Les premières formes</h3><p>L’écriture se développe à partir de ses formes anciennes et devient progressivement plus reconnaissable. Les inscriptions des temples et des objets religieux montrent déjà son rôle dans la vie spirituelle et publique.</p></div>
+                </article>
+                <article class="history-period">
+                  <span class="history-period-date">IX<sup>e</sup> – XV<sup>e</sup> siècle</span>
+                  <div><h3>L’époque d’Angkor</h3><p>Durant l’essor de l’Empire khmer, l’écriture est davantage utilisée dans les temples et les inscriptions. Elle sert notamment à transmettre des textes religieux, des récits épiques et des décisions royales.</p></div>
+                </article>
+                <article class="history-period">
+                  <span class="history-period-date">XVI<sup>e</sup> siècle – aujourd’hui</span>
+                  <div><h3>Après Angkor et jusqu’à nos jours</h3><p>Après le déclin de l’empire, l’écriture continue d’évoluer au contact des cultures voisines. La forme moderne se constitue progressivement et reste aujourd’hui au cœur de l’enseignement, de la littérature et de la vie quotidienne.</p></div>
+                </article>
+              </div>
+              <div class="history-heritage">
+                <h3>Un patrimoine toujours vivant</h3>
+                <p>L’écriture khmère permet de préserver des textes religieux liés au bouddhisme, des poèmes, des contes et des récits historiques. Elle est aussi présente dans les documents officiels et les cérémonies. Aujourd’hui, son enseignement, la conservation des manuscrits et son adaptation aux outils numériques contribuent à la transmettre aux générations futures.</p>
+              </div>
+            </div>
+          </section>
+
+          <aside class="source-note" aria-label="Sources">
+            <span>POUR ALLER PLUS LOIN</span>
+            <a href="https://ecolekhmereparis.fr/alphabet-khmer/" target="_blank" rel="noopener noreferrer">École khmère de Paris <span aria-hidden="true">↗</span></a>
+            <a href="https://ling-app.com/fra/blog/ecriture-khmere/" target="_blank" rel="noopener noreferrer">Ling — Écriture khmère <span aria-hidden="true">↗</span></a>
+          </aside>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-alphabet-2" data-view="fiche-alphabet-2" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 02</span></p>
+          <h1>Les consonnes<br><span>khmères.</span></h1>
+          <p class="lesson-intro">Les consonnes forment la base de l’alphasyllabaire khmer. Elles se répartissent en séries légères et lourdes, puis en groupes selon leur articulation. Retourne chaque carte pour découvrir le mot associé, son image, sa prononciation et l’audio.</p>
+
+          <section class="consonant-panel" aria-label="Alphabet des consonnes khmères">
+            <div class="consonant-toolbar">
+              <div class="consonant-filters" role="group" aria-label="Filtrer les consonnes par série">
+                <button class="filter-button filter-light" type="button" data-consonant-filter="light" aria-pressed="false"><span class="filter-swatch" aria-hidden="true"></span>Légères (â)</button>
+                <button class="filter-button filter-heavy" type="button" data-consonant-filter="heavy" aria-pressed="false"><span class="filter-swatch" aria-hidden="true"></span>Lourdes (ô)</button>
+                <button class="filter-button is-selected" type="button" data-consonant-filter="all" aria-pressed="true"><span class="filter-swatch" aria-hidden="true"></span>Toutes</button>
+              </div>
+              <div class="subconsonant-filters" role="group" aria-label="Afficher ou masquer les sous-consonnes">
+                <span>Sous-consonnes</span>
+                <button class="filter-button" type="button" data-subconsonant-filter="show" aria-pressed="false">Afficher</button>
+                <button class="filter-button is-selected" type="button" data-subconsonant-filter="hide" aria-pressed="true">Masquer</button>
+              </div>
+              <div class="subconsonant-filters" role="group" aria-label="Afficher ou masquer les sons phonétiques" data-phonetic-grid="consonant-grid">
+                <span>Sons phonétiques</span>
+                <button class="filter-button is-selected" type="button" data-phonetic-filter="show" aria-pressed="true">Afficher</button>
+                <button class="filter-button" type="button" data-phonetic-filter="hide" aria-pressed="false">Masquer</button>
+              </div>
+              <p class="filter-status">Type sélectionné : <strong id="selected-consonant-type">Toutes</strong></p>
+            </div>
+            <div class="consonant-grid" id="consonant-grid"></div>
+            <p class="consonant-credit">Prononciations : Madame HENG Sina · <a href="https://ecolekhmereparis.fr/alphabet-khmer/" target="_blank" rel="noopener noreferrer">École khmère de Paris <span aria-hidden="true">↗</span></a></p>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view quiz-sheet" id="page-fiche-alphabet-3" data-view="fiche-alphabet-3" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 03</span></p>
+          <h1 class="quiz-page-title">Quiz - <span>Devine la lettre</span></h1>
+          <p class="lesson-intro">Écoute le son phonétique affiché, puis choisis la consonne khmère correspondante parmi les 33 lettres.</p>
+
+          <section class="exercise-progress" aria-label="Progression de l’exercice">
+            <div class="exercise-round">
+              <span class="module-kicker">DEVINETTE</span>
+              <strong id="quiz-round-counter">1 / 10</strong>
+            </div>
+            <div class="exercise-mastery">
+              <div class="mastery-heading">
+                <span>Progression de la fiche</span>
+                <strong><span id="quiz-found-count">0 / 33</span><span id="quiz-found-percent">0%</span></strong>
+              </div>
+              <div class="mastery-track" role="progressbar" aria-label="Consonnes trouvées" aria-valuemin="0" aria-valuemax="33" aria-valuenow="0">
+                <span id="quiz-progress-bar"></span>
+              </div>
+            </div>
+          </section>
+
+          <p class="exercise-storage-notice" id="quiz-storage-notice" role="status" hidden></p>
+
+          <div class="quiz-session" id="quiz-session">
+            <section class="quiz-question" aria-labelledby="quiz-question-label">
+              <p class="module-kicker" id="quiz-question-label">QUELLE EST CETTE CONSONNE ?</p>
+              <p class="quiz-sound-label">SON PHONÉTIQUE</p>
+              <h2 class="quiz-sound" id="quiz-sound" lang="fr"></h2>
+              <p class="quiz-category-hint" id="quiz-category-hint" hidden></p>
+              <p class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite">Choisis la consonne khmère correspondante.</p>
+            </section>
+            <div class="consonant-grid quiz-answer-grid" id="quiz-answer-grid" aria-label="Choix des 33 consonnes"></div>
+            <div class="quiz-actions">
+              <button class="quiz-next-button" id="quiz-next" data-advance-question type="button" disabled>Suivant &gt;</button>
+            </div>
+          </div>
+
+          <section class="quiz-results" id="quiz-results" aria-live="polite" hidden>
+            <p class="module-kicker">SÉRIE TERMINÉE</p>
+            <h2 id="quiz-results-heading">Fin de la série.</h2>
+            <p>Tu as trouvé <strong id="quiz-result-score">0 / 10</strong> consonnes pendant cette série.</p>
+            <p class="quiz-continuation-prompt">Que veux-tu faire ensuite ?</p>
+            <div class="quiz-continuation-actions">
+              <button class="quiz-next-button" id="quiz-new-unseen" type="button">Nouvelles consonnes</button>
+              <button class="quiz-secondary-button" id="quiz-new-random" type="button">Nouvelle série aléatoire (10 consonnes)</button>
+              <button class="quiz-secondary-button" id="quiz-replay" type="button">Rejouer la série précédente</button>
+            </div>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view quiz-sheet" id="page-fiche-alphabet-4" data-view="fiche-alphabet-4" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 04</span></p>
+          <h1 class="quiz-page-title">Quiz - <span>Devine le son</span></h1>
+          <p class="lesson-intro">Observe la consonne khmère affichée, puis choisis son son phonétique parmi les 33 possibilités.</p>
+
+          <section class="exercise-progress" aria-label="Progression de l’exercice">
+            <div class="exercise-round">
+              <span class="module-kicker">DEVINETTE</span>
+              <strong id="reverse-quiz-round-counter">1 / 10</strong>
+            </div>
+            <div class="exercise-mastery">
+              <div class="mastery-heading">
+                <span>Progression de la fiche</span>
+                <strong><span id="reverse-quiz-found-count">0 / 33</span><span id="reverse-quiz-found-percent">0%</span></strong>
+              </div>
+              <div class="mastery-track" id="reverse-quiz-progress-track" role="progressbar" aria-label="Sons phonétiques trouvés" aria-valuemin="0" aria-valuemax="33" aria-valuenow="0">
+                <span id="reverse-quiz-progress-bar"></span>
+              </div>
+            </div>
+          </section>
+
+          <p class="exercise-storage-notice" id="reverse-quiz-storage-notice" role="status" hidden></p>
+
+          <div class="quiz-session" id="reverse-quiz-session">
+            <section class="quiz-question" aria-labelledby="reverse-quiz-question-label">
+              <p class="module-kicker" id="reverse-quiz-question-label">QUEL EST LE SON DE CETTE CONSONNE ?</p>
+              <p class="quiz-sound-label">CONSONNE KHMER</p>
+              <h2 class="quiz-sound quiz-letter-prompt" id="reverse-quiz-letter" lang="km"></h2>
+              <p class="quiz-category-hint" id="reverse-quiz-category-hint" hidden></p>
+              <p class="quiz-feedback" id="reverse-quiz-feedback" role="status" aria-live="polite">Choisis le son phonétique correspondant.</p>
+            </section>
+            <div class="consonant-grid quiz-answer-grid" id="reverse-quiz-answer-grid" aria-label="Choix des 33 sons phonétiques"></div>
+            <div class="quiz-actions">
+              <button class="quiz-next-button" id="reverse-quiz-next" data-advance-question type="button" disabled>Suivant &gt;</button>
+            </div>
+          </div>
+
+          <section class="quiz-results" id="reverse-quiz-results" aria-live="polite" hidden>
+            <p class="module-kicker">SÉRIE TERMINÉE</p>
+            <h2 id="reverse-quiz-results-heading">Fin de la série.</h2>
+            <p>Tu as trouvé <strong id="reverse-quiz-result-score">0 / 10</strong> sons phonétiques pendant cette série.</p>
+            <p class="quiz-continuation-prompt" id="reverse-quiz-continuation-prompt">Que veux-tu faire ensuite ?</p>
+            <div class="quiz-continuation-actions">
+              <button class="quiz-next-button" id="reverse-quiz-new-unseen" type="button">Nouvelles consonnes</button>
+              <button class="quiz-secondary-button" id="reverse-quiz-new-random" type="button">Nouvelle série aléatoire (10 consonnes)</button>
+              <button class="quiz-secondary-button" id="reverse-quiz-replay" type="button">Rejouer la série précédente</button>
+            </div>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view quiz-sheet" id="page-fiche-alphabet-5" data-view="fiche-alphabet-5" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 05</span></p>
+          <h1 class="quiz-page-title">Quiz - <span>Tracer les consonnes</span></h1>
+          <p class="lesson-intro">Trace la consonne à partir de sa transcription phonétique. Valide ton dessin pour révéler la lettre, puis indique si ton tracé correspond.</p>
+
+          <section class="exercise-progress" aria-label="Progression de l’exercice">
+            <div class="exercise-round">
+              <span class="module-kicker">TRACÉ</span>
+              <strong id="drawing-quiz-round-counter">1 / 10</strong>
+            </div>
+            <div class="exercise-mastery">
+              <div class="mastery-heading">
+                <span>Progression de la fiche</span>
+                <strong><span id="drawing-quiz-found-count">0 / 33</span><span id="drawing-quiz-found-percent">0%</span></strong>
+              </div>
+              <div class="mastery-track" id="drawing-quiz-progress-track" role="progressbar" aria-label="Consonnes tracées" aria-valuemin="0" aria-valuemax="33" aria-valuenow="0">
+                <span id="drawing-quiz-progress-bar"></span>
+              </div>
+            </div>
+          </section>
+
+          <p class="exercise-storage-notice" id="drawing-quiz-storage-notice" role="status" hidden></p>
+
+          <div class="quiz-session" id="drawing-quiz-session">
+            <section class="quiz-question drawing-prompt" aria-labelledby="drawing-quiz-question-label">
+              <p class="module-kicker" id="drawing-quiz-question-label">TRACE CETTE CONSONNE À PARTIR DU SON</p>
+              <h2 class="drawing-target-letter" id="drawing-quiz-letter" lang="km" hidden></h2>
+              <p class="quiz-sound-label">TRANSCRIPTION PHONÉTIQUE</p>
+              <p class="drawing-target-sound" id="drawing-quiz-sound"></p>
+            </section>
+
+            <section class="drawing-panel" aria-label="Zone de dessin">
+              <canvas class="drawing-canvas" id="drawing-quiz-canvas" width="1200" height="700" aria-label="Trace ici la consonne demandée">
+                Ton navigateur ne prend pas en charge la zone de dessin.
+              </canvas>
+              <div class="drawing-toolbar">
+                <span>Trace la consonne, puis valide ton dessin.</span>
+                <button class="quiz-secondary-button" id="drawing-quiz-clear" type="button" disabled>Effacer</button>
+              </div>
+            </section>
+
+            <p class="quiz-feedback drawing-feedback" id="drawing-quiz-feedback" role="status" aria-live="polite">Trace la consonne à partir de sa transcription, puis valide ton dessin.</p>
+            <div class="drawing-validation-actions">
+              <button class="quiz-next-button" id="drawing-quiz-validate" data-drawing-validation type="button" disabled>Valider mon dessin</button>
+            </div>
+            <div class="drawing-validation-actions" id="drawing-quiz-answer-actions" hidden>
+              <button class="quiz-next-button" id="drawing-quiz-accept" type="button" disabled>Oui, mon tracé correspond</button>
+              <button class="quiz-secondary-button" id="drawing-quiz-reject" type="button" disabled>Non, à revoir</button>
+            </div>
+          </div>
+
+          <section class="quiz-results" id="drawing-quiz-results" aria-live="polite" hidden>
+            <p class="module-kicker">SÉRIE TERMINÉE</p>
+            <h2 id="drawing-quiz-results-heading">Fin de la série.</h2>
+            <p>Tu as validé <strong id="drawing-quiz-result-score">0 / 10</strong> consonnes pendant cette série.</p>
+            <p class="quiz-continuation-prompt" id="drawing-quiz-continuation-prompt">Que veux-tu faire ensuite ?</p>
+            <div class="quiz-continuation-actions">
+              <button class="quiz-next-button" id="drawing-quiz-new-unseen" type="button">Nouvelles consonnes</button>
+              <button class="quiz-secondary-button" id="drawing-quiz-new-random" type="button">Nouvelle série aléatoire (10 consonnes)</button>
+              <button class="quiz-secondary-button" id="drawing-quiz-replay" type="button">Rejouer la série précédente</button>
+            </div>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-alphabet-6" data-view="fiche-alphabet-6" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 06</span></p>
+          <h1>Les voyelles<br><span>khmères.</span></h1>
+          <p class="lesson-intro">Le khmer compte 28 voyelles normales. Ce sont des signes qui se rattachent aux consonnes : leur position et leur prononciation dépendent de la combinaison formée.</p>
+          <section class="lesson-section" aria-labelledby="normal-vowels-overview-heading">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">GÉNÉRALITÉS</p><h2 id="normal-vowels-overview-heading">Les règles des voyelles normales</h2></div>
+            </div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Une position qui varie</h3><p>Selon les cas, une voyelle peut se placer au-dessus, en dessous, à gauche ou à droite de la consonne à laquelle elle est associée. Certaines voyelles combinent plusieurs signes et peuvent donc occuper plusieurs positions autour de la consonne.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>Le nom des voyelles</h3><p>Pour nommer une voyelle, on ajoute le mot <strong lang="km-Latn">Sra</strong>, diminutif de <strong lang="km-Latn">Sra Nissaye</strong>, qui signifie « voyelle » en khmer.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Un son lié à la consonne</h3><p>Chaque voyelle possède une représentation écrite propre, mais sa prononciation varie selon la série de la consonne à laquelle elle se rattache : légère (« â ») ou lourde (« ô »). Comme en français, où le son de C ou de G change selon la voyelle qui suit, le contexte modifie la lecture.</p><p>Par exemple, le signe <span lang="km">◌ា</span> se lit « a » avec des consonnes de série légère : <span lang="km">សា</span> (<em>Sâ + a = Sa</em>) ou <span lang="km">តា</span> (<em>Tâ + a = Ta</em>). Avec des consonnes de série lourde, il se lit « ir » dans les exemples présentés : <span lang="km">លា</span> (<em>Lo + ir = Lir</em>) ou <span lang="km">ទា</span> (<em>To + ir = Tir</em>).</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">04</span><div><h3>Une voyelle ne forme pas un mot seule</h3><p>Contrairement à une consonne, une voyelle normale ne peut pas constituer un mot à elle seule : elle s’écrit avec une consonne d’appui.</p></div></article>
+            </div>
+          </section>
+          <section class="vowel-panel" aria-label="Alphabet des voyelles khmères">
+            <div class="consonant-toolbar">
+              <div class="consonant-filters" role="group" aria-label="Filtrer les voyelles par série">
+                <button class="filter-button filter-light is-selected" type="button" data-vowel-filter="light" aria-pressed="true"><span class="filter-swatch" aria-hidden="true"></span>Série légère (â)</button>
+                <button class="filter-button filter-heavy" type="button" data-vowel-filter="heavy" aria-pressed="false"><span class="filter-swatch" aria-hidden="true"></span>Série lourde (ô)</button>
+              </div>
+              <div class="subconsonant-filters" role="group" aria-label="Afficher ou masquer les sons phonétiques" data-phonetic-grid="vowel-grid">
+                <span>Sons phonétiques</span>
+                <button class="filter-button is-selected" type="button" data-phonetic-filter="show" aria-pressed="true">Afficher</button>
+                <button class="filter-button" type="button" data-phonetic-filter="hide" aria-pressed="false">Masquer</button>
+              </div>
+              <p class="filter-status">Type sélectionné : <strong id="selected-vowel-type">Légère (â)</strong></p>
+            </div>
+            <div class="vowel-cards" id="vowel-grid" data-series="light"></div>
+            <p class="consonant-credit">Prononciations : Madame PROM SOEUN Solyna · <a href="https://ecolekhmereparis.fr/alphabet-khmer/" target="_blank" rel="noopener noreferrer">École khmère de Paris <span aria-hidden="true">↗</span></a></p>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-alphabet-7" data-view="fiche-alphabet-7" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 10</span></p>
+          <h1>Voyelles complètes<br><span>/ indépendantes.</span></h1>
+          <p class="lesson-intro">Les voyelles complètes (<span lang="km-Latn">Sra Pègne'tour</span>) sont des lettres autonomes, indépendantes des consonnes. Contrairement aux voyelles normales, elles n’ont pas besoin d’une consonne d’appui et ne changent pas selon les séries. D’origine pālie et sanskrite, elles ont enrichi l’alphabet khmer au cours des deux derniers siècles. Quinze sont répertoriées, dont douze encore utilisées de nos jours. Certaines correspondent directement à des mots courants, comme <span lang="km">ឬ</span> (<em>Rru</em>, « ou ») et <span lang="km">ឮ</span> (<em>Leu</em>, « entendre »).</p>
+          <p class="independent-vowel-note"><strong>Prononciation :</strong> elle peut varier selon l’origine pālie ou sanskrite des mots et les dictionnaires de référence. Les habitudes et usages régionaux expliquent aussi certains désaccords ; les signes <span lang="km">ឭ</span> et <span lang="km">ឮ</span> peuvent notamment être prononcés de façon inversée selon les provinces. Certaines formes anciennes ne sont plus utilisées couramment. Au survol ou au focus de chaque carte, un encart indique sa prononciation IPA (<em>International Phonetic Alphabet</em>, Alphabet phonétique international).</p>
+          <p class="vowel-voice independent-vowel-voice"><strong>Référence de prononciation :</strong> Monsieur PAULI Sobotra. La lecture audio utilise une voix locale de l’appareil.</p>
+
+          <section class="lesson-section" aria-labelledby="independent-vowel-examples-heading">
+            <div class="lesson-section-heading">
+              <div><p class="module-kicker">EN CONTEXTE</p><h2 id="independent-vowel-examples-heading">Des mots qui les emploient</h2></div>
+            </div>
+            <div class="reading-steps">
+              <article class="reading-step"><span class="step-number" aria-hidden="true">01</span><div><h3>Quelques mots courants</h3><p><span lang="km">ឥស្សី</span> (<em>Èsseye</em>) — sage, ermite ; <span lang="km">ឥឡូវ</span> (<em>Éleuw</em>) — maintenant ; <span lang="km">ឦសាន</span> (<em>Eyessane</em>) — nord-est ; <span lang="km">ឧសភា</span> (<em>Ou'saphir</em>) — mois de mai.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">02</span><div><h3>D’autres exemples</h3><p><span lang="km">ឧទាហរណ៍</span> (<em>Out'hôr</em>) — exemple ; <span lang="km">ឪពុក</span> (<em>Euwpok</em>) — père ; <span lang="km">ឪឡឹក</span> (<em>Euwloek</em>) — pastèque ; <span lang="km">ឪម៉ាល់</span> (<em>Euwmôl</em>) — frelon.</p><p><em>Rrru'sèye</em> — bambou ; <em>Rro'leuk</em> — se rappeler de vieux souvenirs ; <em>Roum'leuk</em> — rappel ; <em>Ayedor</em> — sur, dans ou au ciel ; <em>Aoye</em> — donner ; <em>Krra'aew</em> — mélodieux. Dans certains écrits anciens, un mot pali transcrit <em>out</em> désigne un chameau ou un dromadaire.</p></div></article>
+              <article class="reading-step"><span class="step-number" aria-hidden="true">03</span><div><h3>Une phrase pour mémoriser</h3><p><span lang="km">ឪពុក ដាំ ឪឡឹក ឥឡូវ នៅ ដើម ខែ ឧសភា</span> — <em>Euwpok dâm euwloek éleuw new daeum khae ousaphir.</em><br>« Le père plante des pastèques maintenant, au début du mois de mai. »</p><p><strong>Euwpok</strong> : père ; <strong>Euwloek</strong> : pastèque ; <strong>Éleuw</strong> : maintenant ; <strong>Ou'saphir</strong> : mois de mai.</p></div></article>
+            </div>
+          </section>
+
+          <section class="vowel-panel" aria-label="Voyelles indépendantes khmères">
+            <div class="independent-vowel-cards" id="independent-vowel-grid"></div>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view quiz-sheet" id="page-fiche-alphabet-8" data-view="fiche-alphabet-8" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS ALPHABET <span class="lesson-index">FICHE 14</span></p>
+          <h1>Quiz<br><span>personnalisé.</span></h1>
+          <p class="lesson-intro">Compose une série à partir des quiz, consonnes et voyelles de ton choix. Chaque question est tirée au hasard, sans répétition pendant la série.</p>
+          <section class="custom-quiz-setup" id="custom-quiz-setup" aria-labelledby="custom-quiz-setup-heading">
+            <h2 id="custom-quiz-setup-heading">Configure ta série</h2>
+            <fieldset class="custom-quiz-types">
+              <legend>Types de quiz à mélanger</legend>
+              <label><input type="checkbox" name="custom-quiz-type" value="letter" checked> Devine la lettre</label>
+              <label><input type="checkbox" name="custom-quiz-type" value="sound" checked> Devine le son</label>
+              <label><input type="checkbox" name="custom-quiz-type" value="trace" checked> Tracé</label>
+            </fieldset>
+
+            <div class="custom-quiz-letter-heading">
+              <h3>Lettres à travailler</h3>
+              <div class="custom-quiz-selection-actions">
+                <button class="quiz-secondary-button" id="custom-letters-select-all" type="button">Tout sélectionner</button>
+                <button class="quiz-secondary-button" id="custom-letters-deselect-all" type="button">Tout désélectionner</button>
+              </div>
+            </div>
+            <div id="custom-quiz-selections">
+              <details class="custom-selection-group" open>
+                <summary>Consonnes</summary>
+                <div class="consonant-grid custom-letter-selection-grid" id="custom-letter-selection-grid" role="group" aria-label="Sélection des consonnes"></div>
+              </details>
+              <details class="custom-selection-group">
+                <summary>Voyelles khmères</summary>
+                <div class="custom-vowel-selection" id="custom-vowel-selection-grid" role="group" aria-label="Sélection des voyelles khmères"></div>
+              </details>
+              <details class="custom-selection-group">
+                <summary>Voyelles indépendantes</summary>
+                <div class="custom-vowel-selection" id="custom-independent-selection-grid" role="group" aria-label="Sélection des voyelles indépendantes"></div>
+              </details>
+            </div>
+
+            <div class="custom-quiz-question-count">
+              <label for="custom-quiz-question-count">Nombre de questions</label>
+              <input id="custom-quiz-question-count" type="number" min="1" max="99" value="10" inputmode="numeric">
+              <p id="custom-quiz-availability" role="status">99 questions différentes sont disponibles.</p>
+            </div>
+            <button class="quiz-next-button custom-quiz-launch" id="custom-quiz-launch" type="button">Valider et lancer le quiz</button>
+          </section>
+
+          <div class="quiz-session" id="custom-quiz-session" hidden>
+            <section class="exercise-progress" aria-label="Progression de la série">
+              <div class="exercise-round">
+                <span class="module-kicker">QUESTION</span>
+                <strong id="custom-quiz-round-counter">1 / 10</strong>
+              </div>
+              <div class="exercise-round">
+                <span class="module-kicker">SCORE</span>
+                <strong id="custom-quiz-round-score">0</strong>
+              </div>
+            </section>
+            <section class="quiz-question" aria-live="polite">
+              <p class="module-kicker" id="custom-quiz-question-label"></p>
+              <p class="quiz-sound-label" id="custom-quiz-prompt-label"></p>
+              <h2 class="quiz-sound" id="custom-quiz-prompt" lang="fr"></h2>
+              <p class="quiz-feedback" id="custom-quiz-feedback" role="status">Réponds à la question.</p>
+            </section>
+            <div class="consonant-grid quiz-answer-grid" id="custom-letter-answer-grid" aria-label="Choix des consonnes" hidden></div>
+            <div class="consonant-grid quiz-answer-grid" id="custom-sound-answer-grid" aria-label="Choix des sons phonétiques" hidden></div>
+            <section class="drawing-panel custom-quiz-drawing-panel" id="custom-quiz-drawing-panel" aria-label="Zone de tracé" hidden>
+              <canvas class="drawing-canvas" id="custom-quiz-canvas" width="1200" height="700" aria-label="Trace la lettre demandée">
+                Ton navigateur ne prend pas en charge la zone de dessin.
+              </canvas>
+              <div class="drawing-toolbar">
+                <span>Trace la lettre à partir du son, puis révèle-la.</span>
+                <button class="quiz-secondary-button" id="custom-quiz-clear" type="button" disabled>Effacer</button>
+              </div>
+              <p class="drawing-target-letter" id="custom-quiz-revealed-letter" lang="km" hidden></p>
+            </section>
+            <div class="drawing-validation-actions custom-drawing-actions" id="custom-quiz-drawing-actions">
+              <button class="quiz-next-button" id="custom-quiz-reveal" data-drawing-validation type="button" disabled>Révéler la lettre</button>
+              <div id="custom-quiz-self-assessment" hidden>
+                <p>Ton tracé correspond-il à la lettre révélée ?</p>
+                <button class="quiz-next-button" id="custom-quiz-correct" type="button">Oui, c’est réussi</button>
+                <button class="quiz-secondary-button" id="custom-quiz-incorrect" type="button">Non, à revoir</button>
+              </div>
+            </div>
+            <div class="quiz-actions">
+              <button class="quiz-next-button" id="custom-quiz-next" data-advance-question type="button" disabled>Question suivante &gt;</button>
+            </div>
+          </div>
+
+          <section class="quiz-results" id="custom-quiz-results" aria-live="polite" hidden>
+            <p class="module-kicker">SÉRIE TERMINÉE</p>
+            <h2 id="custom-quiz-results-heading">Fin de la série.</h2>
+            <p>Tu as répondu correctement à <strong id="custom-quiz-result-score">0 / 10</strong> questions.</p>
+            <button class="quiz-next-button" id="custom-quiz-restart" type="button">Configurer une nouvelle série</button>
+          </section>
+          <a class="back-link" href="#alphabet" data-page="alphabet">← Retour aux fiches Alphabet</a>
+        </section>
+
+        <section class="page-view secondary-view" id="page-chiffres" data-view="chiffres" hidden>
+          <div class="rubric-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> VOTRE PARCOURS</p>
+              <h1>Les chiffres<br><span>khmers.</span></h1>
+            </div>
+            <button class="quiz-secondary-button rubric-reset" type="button" data-reset-rubric="chiffres">Réinitialiser les quiz Chiffres</button>
+          </div>
+          <p class="lesson-intro">Découvre les chiffres khmers, leur logique décimale et la formation des nombres.</p>
+          <p class="exercise-storage-notice" id="chiffres-reset-notice" role="status" hidden></p>
+          <div class="lesson-list">
+            <a class="lesson-row lesson-row-theory" href="#fiche-chiffres-1" data-page="fiche-chiffres-1">
+              <span class="lesson-row-number">01</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 01</span>
+                <span class="lesson-row-title">Les chiffres et nombres khmers</span>
+                <span class="lesson-row-description">Découvrir le système décimal et apprendre à lire les cartes.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-chiffres-2" data-page="fiche-chiffres-2">
+              <span class="lesson-row-number">02</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 02</span>
+                <span class="lesson-row-title">Les chiffres</span>
+                <span class="lesson-row-description">Associer chaque symbole à son nom khmer et à sa valeur.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <div class="lesson-row quiz-lesson-row">
+              <a class="lesson-row-link" href="#fiche-chiffres-5" data-page="fiche-chiffres-5">
+                <span class="lesson-row-number">03</span>
+                <span class="lesson-row-copy">
+                  <span class="module-kicker">FICHE 03</span>
+                  <span class="lesson-row-title">Quiz - Devine le chiffre</span>
+                  <span class="lesson-row-description">Choisis le chiffre khmer correspondant au nombre affiché en chiffres arabes.</span>
+                  <span class="lesson-row-progress">Progression : <strong id="digit-quiz-list-found-count">0 / 10</strong><strong id="digit-quiz-list-found-percent">0%</strong></span>
+                </span>
+              </a>
+              <button class="quiz-reset-button" id="digit-quiz-reset" type="button">Réinitialiser</button>
+              <a class="lesson-row-action" href="#fiche-chiffres-5" data-page="fiche-chiffres-5">Lancer l’exercice <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="lesson-row quiz-lesson-row">
+              <a class="lesson-row-link" href="#fiche-chiffres-6" data-page="fiche-chiffres-6">
+                <span class="lesson-row-number">04</span>
+                <span class="lesson-row-copy">
+                  <span class="module-kicker">FICHE 04</span>
+                  <span class="lesson-row-title">Quiz - Trace le chiffre</span>
+                  <span class="lesson-row-description">Trace le chiffre khmer correspondant au nombre affiché, puis vérifie ton tracé.</span>
+                  <span class="lesson-row-progress">Progression : <strong id="digit-drawing-list-found-count">0 / 10</strong><strong id="digit-drawing-list-found-percent">0%</strong></span>
+                </span>
+              </a>
+              <button class="quiz-reset-button" id="digit-drawing-reset" type="button">Réinitialiser</button>
+              <a class="lesson-row-action" href="#fiche-chiffres-6" data-page="fiche-chiffres-6">Lancer l’exercice <span aria-hidden="true">→</span></a>
+            </div>
+            <a class="lesson-row lesson-row-theory" href="#fiche-chiffres-3" data-page="fiche-chiffres-3">
+              <span class="lesson-row-number">05</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 05</span>
+                <span class="lesson-row-title">Les dizaines</span>
+                <span class="lesson-row-description">Comprendre les dizaines et former des nombres composés.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="lesson-row lesson-row-theory" href="#fiche-chiffres-4" data-page="fiche-chiffres-4">
+              <span class="lesson-row-number">08</span>
+              <span class="lesson-row-copy">
+                <span class="module-kicker">FICHE 08</span>
+                <span class="lesson-row-title">Les grands nombres</span>
+                <span class="lesson-row-description">Découvrir les mots khmers pour les centaines et les grands paliers numériques.</span>
+              </span>
+              <span class="lesson-row-action">Ouvrir la fiche <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+          <a class="back-link" href="#accueil" data-page="accueil">← Retour à la vue d’ensemble</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-chiffres-1" data-view="fiche-chiffres-1" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS CHIFFRES <span class="lesson-index">FICHE 01</span></p>
+          <h1>Les chiffres et nombres<br><span>khmers.</span></h1>
+          <p class="lesson-intro">Héritée de la tradition brahmique, la numération khmère compte parmi les plus anciennes d’Asie du Sud-Est encore en usage. Ses symboles figurent notamment dans les inscriptions d’Angkor ; on les retrouve dans la vie courante, les manuscrits et les décorations des pagodes. Chaque chiffre possède une forme distincte, dessinée d’un geste fluide.</p>
+
+          <section class="lesson-section">
+            <div class="lesson-section-heading"><div><p class="module-kicker">LE REPÈRE ESSENTIEL</p><h2>Une base décimale</h2></div></div>
+            <p class="number-lesson-copy">Comme en français, la numération khmère s’appuie sur dix unités, de zéro à neuf. Ces chiffres servent ensuite à composer les dizaines, les centaines et les nombres plus grands. Comprendre les dix premières formes donne donc les bases pour lire les nombres khmers.</p>
+          </section>
+
+          <section class="lesson-section">
+            <div class="lesson-section-heading"><div><p class="module-kicker">MODE D’EMPLOI</p><h2>Comment lire les cartes ?</h2></div></div>
+            <ul class="number-card-guide">
+              <li>Le grand symbole au centre montre le chiffre en écriture khmère.</li>
+              <li>En dessous, tu trouveras son nom écrit en khmer et une transcription phonétique simplifiée.</li>
+              <li>La pastille au bas de la carte rappelle sa valeur en chiffres arabes.</li>
+              <li>Sélectionne une carte pour la mettre en évidence et écouter son nom.</li>
+            </ul>
+          </section>
+          <a class="back-link" href="#chiffres" data-page="chiffres">← Retour aux fiches Chiffres</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-chiffres-2" data-view="fiche-chiffres-2" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS CHIFFRES <span class="lesson-index">FICHE 02</span></p>
+          <h1>Les chiffres</h1>
+          <p class="lesson-intro">De zéro à quatre, chaque chiffre a un nom qui lui est propre. À partir de cinq, les noms se construisent en ajoutant les unités à « cinq » : par exemple, six correspond à cinq plus un et neuf à cinq plus quatre.</p>
+          <p class="number-audio-status" id="khmer-digit-audio-status" role="status" aria-live="polite"></p>
+          <section class="number-card-panel" aria-label="Chiffres khmers de zéro à neuf">
+            <div class="khmer-number-grid" id="khmer-digit-grid"></div>
+          </section>
+          <a class="back-link" href="#chiffres" data-page="chiffres">← Retour aux fiches Chiffres</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-chiffres-3" data-view="fiche-chiffres-3" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS CHIFFRES <span class="lesson-index">FICHE 05</span></p>
+          <h1>Les<br><span>dizaines.</span></h1>
+          <p class="lesson-intro">Dix (ដប់, <em>dop</em>) et vingt (ម្ភៃ, <em>mop’hèy</em>) ont des noms particuliers. À partir de trente, les dizaines se forment avec le nom du chiffre et le mot <span class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/42.wav">សិប</span> (<em>sep</em>) : 30 se lit <em>sa:m-so:p</em>, 40 <em>sa:ë-sep</em>, 50 <em>ha:sep</em>, 60 <em>hok-sep</em>, 70 <em>tyet-sep</em>, 80 <em>pa:t-sep</em> et 90 <em>kaw-sep</em>.</p>
+          <p class="number-audio-status" id="khmer-tens-audio-status" role="status" aria-live="polite"></p>
+          <section class="number-card-panel" aria-label="Dizaines khmères de dix à quatre-vingt-dix">
+            <div class="khmer-number-grid" id="khmer-tens-grid"></div>
+          </section>
+
+          <section class="lesson-section">
+            <div class="lesson-section-heading"><div><p class="module-kicker">ASSEMBLER LES NOMBRES</p><h2>Nombres non ronds</h2></div></div>
+            <p class="number-lesson-copy">Pour former un nombre qui n’est pas une dizaine, associe simplement le nom de la dizaine à celui de l’unité, sans mot de liaison. Cette règle reprend les chiffres déjà appris.</p>
+            <ul class="number-examples">
+              <li><strong>២១ — 21</strong><span><em>mop’hèy mu:oy</em> (20 + 1)</span></li>
+              <li><strong>៣៤ — 34</strong><span><em>sa:m-so:p bou:en</em> (30 + 4)</span></li>
+              <li><strong>៥៧ — 57</strong><span><em>ha:sep pram pi:</em> (50 + 7)</span></li>
+            </ul>
+            <p class="number-lesson-copy">La dizaine et l’unité permettent ainsi de déduire la prononciation de chaque nombre composé.</p>
+          </section>
+          <a class="back-link" href="#chiffres" data-page="chiffres">← Retour aux fiches Chiffres</a>
+        </section>
+
+        <section class="page-view secondary-view theory-sheet" id="page-fiche-chiffres-4" data-view="fiche-chiffres-4" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS CHIFFRES <span class="lesson-index">FICHE 08</span></p>
+          <h1>Les grands<br><span>nombres.</span></h1>
+          <p class="lesson-intro">Au-delà des dizaines, le khmer s’appuie sur des mots-repères pour les grandes puissances de dix : ដប់ (<em>dâp</em>, 10), <span class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/43.wav">រយ</span> (<em>ro:y</em>, 100), <span class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/44.wav">ពាន់</span> (<em>poăn</em>, 1 000), <span class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/45.wav">ម៉ឺន</span> (<em>moŭn</em>, 10 000), <span class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/46.wav">សែន</span> (<em>saen</em>, 100 000) et <span class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/47.wav">លាន</span> (<em>leăn</em>, 1 000 000). Ces termes servent de paliers que l’on associe aux chiffres pour exprimer des quantités plus grandes.</p>
+          <p class="number-audio-status" id="khmer-large-number-audio-status" role="status" aria-live="polite"></p>
+          <section class="number-card-panel number-card-panel-large" aria-label="Paliers des grands nombres khmers">
+            <div class="khmer-number-grid khmer-large-number-grid" id="khmer-large-number-grid"></div>
+          </section>
+
+          <section class="lesson-section">
+            <div class="lesson-section-heading"><div><p class="module-kicker">COMPOSER LES GRANDS NOMBRES</p><h2>Utilisation des cartes et des valeurs</h2></div></div>
+            <p class="number-lesson-copy">Les cartes servent de repères pour comprendre comment construire les grands nombres. On associe le chiffre multiplicateur au palier correspondant :</p>
+            <ul class="number-examples">
+              <li><strong class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/48.wav">ពីររយ</strong><span><em>pi: ro:y</em> (2 × 100)</span></li>
+              <li><strong class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/49.wav">បីពាន់</strong><span><em>bey poăn</em> (3 × 1 000)</span></li>
+              <li><strong class="khmer-audio-term" lang="km" data-audio-source="audio/signes-chiffres/50.wav">ប្រាំសែន</strong><span><em>pram saen</em> (5 × 100 000)</span></li>
+            </ul>
+            <p class="number-lesson-copy">À chaque palier, la valeur se construit en combinant un chiffre et son facteur multiplicatif.</p>
+          </section>
+          <a class="back-link" href="#chiffres" data-page="chiffres">← Retour aux fiches Chiffres</a>
+        </section>
+
+        <section class="page-view secondary-view quiz-sheet" id="page-fiche-chiffres-5" data-view="fiche-chiffres-5" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS CHIFFRES <span class="lesson-index">FICHE 03</span></p>
+          <h1 class="quiz-page-title">Quiz - <span>Devine le chiffre</span></h1>
+          <p class="lesson-intro">Choisis le chiffre khmer qui correspond au nombre affiché en chiffres arabes. Les dix propositions sont mélangées à chaque question.</p>
+
+          <section class="exercise-progress" aria-label="Progression de l’exercice">
+            <div class="exercise-round">
+              <span class="module-kicker">DEVINETTE</span>
+              <strong id="digit-quiz-round-counter">1 / 10</strong>
+            </div>
+            <div class="exercise-mastery">
+              <div class="mastery-heading">
+                <span>Progression de la fiche</span>
+                <strong><span id="digit-quiz-found-count">0 / 10</span><span id="digit-quiz-found-percent">0%</span></strong>
+              </div>
+              <div class="mastery-track" id="digit-quiz-progress-track" role="progressbar" aria-label="Chiffres khmers trouvés" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+                <span id="digit-quiz-progress-bar"></span>
+              </div>
+            </div>
+          </section>
+          <p class="exercise-storage-notice" id="digit-quiz-storage-notice" role="status" hidden></p>
+
+          <div class="quiz-session" id="digit-quiz-session">
+            <section class="quiz-question" aria-labelledby="digit-quiz-question-label">
+              <p class="module-kicker" id="digit-quiz-question-label">QUEL CHIFFRE KHMER CORRESPOND À CE NOMBRE ?</p>
+              <p class="quiz-sound-label">NOMBRE EN CHIFFRES ARABES</p>
+              <h2 class="quiz-sound digit-quiz-prompt" id="digit-quiz-prompt"></h2>
+              <p class="quiz-feedback" id="digit-quiz-feedback" role="status" aria-live="polite">Choisis le chiffre khmer correspondant.</p>
+            </section>
+            <div class="digit-quiz-answer-grid" id="digit-quiz-answer-grid" role="group" aria-label="Les dix chiffres khmers, dans un ordre mélangé"></div>
+            <div class="quiz-actions">
+              <button class="quiz-next-button" id="digit-quiz-next" data-advance-question type="button" disabled>Suivant &gt;</button>
+            </div>
+          </div>
+
+          <section class="quiz-results" id="digit-quiz-results" aria-live="polite" hidden>
+            <p class="module-kicker">SÉRIE TERMINÉE</p>
+            <h2 id="digit-quiz-results-heading">Fin de la série.</h2>
+            <p>Tu as trouvé <strong id="digit-quiz-result-score">0 / 10</strong> chiffres pendant cette série.</p>
+            <p class="quiz-continuation-prompt" id="digit-quiz-continuation-prompt">Que veux-tu faire ensuite ?</p>
+            <div class="quiz-continuation-actions">
+              <button class="quiz-next-button" id="digit-quiz-new-unseen" type="button">Nouveaux chiffres</button>
+              <button class="quiz-secondary-button" id="digit-quiz-new-random" type="button">Nouvelle série aléatoire</button>
+              <button class="quiz-secondary-button" id="digit-quiz-replay" type="button">Rejouer la série précédente</button>
+            </div>
+          </section>
+          <a class="back-link" href="#chiffres" data-page="chiffres">← Retour aux fiches Chiffres</a>
+        </section>
+
+        <section class="page-view secondary-view quiz-sheet" id="page-fiche-chiffres-6" data-view="fiche-chiffres-6" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PARCOURS CHIFFRES <span class="lesson-index">FICHE 04</span></p>
+          <h1 class="quiz-page-title">Quiz - <span>Trace le chiffre</span></h1>
+          <p class="lesson-intro">Trace le chiffre khmer qui correspond au nombre affiché. Révèle la réponse, puis indique si ton tracé correspond.</p>
+
+          <section class="exercise-progress" aria-label="Progression de l’exercice">
+            <div class="exercise-round">
+              <span class="module-kicker">TRACÉ</span>
+              <strong id="digit-drawing-round-counter">1 / 10</strong>
+            </div>
+            <div class="exercise-mastery">
+              <div class="mastery-heading">
+                <span>Progression de la fiche</span>
+                <strong><span id="digit-drawing-found-count">0 / 10</span><span id="digit-drawing-found-percent">0%</span></strong>
+              </div>
+              <div class="mastery-track" id="digit-drawing-progress-track" role="progressbar" aria-label="Chiffres khmers tracés" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+                <span id="digit-drawing-progress-bar"></span>
+              </div>
+            </div>
+          </section>
+          <p class="exercise-storage-notice" id="digit-drawing-storage-notice" role="status" hidden></p>
+
+          <div class="quiz-session" id="digit-drawing-session">
+            <section class="quiz-question drawing-prompt" aria-labelledby="digit-drawing-question-label">
+              <p class="module-kicker" id="digit-drawing-question-label">TRACE CE CHIFFRE KHMER</p>
+              <h2 class="drawing-target-letter digit-drawing-target" id="digit-drawing-target" lang="km" hidden></h2>
+              <p class="quiz-sound-label">NOMBRE EN CHIFFRES ARABES</p>
+              <p class="drawing-target-sound" id="digit-drawing-prompt"></p>
+            </section>
+
+            <section class="drawing-panel" aria-label="Zone de dessin du chiffre">
+              <canvas class="drawing-canvas" id="digit-drawing-canvas" width="1200" height="700" aria-label="Trace ici le chiffre khmer demandé">
+                Ton navigateur ne prend pas en charge la zone de dessin.
+              </canvas>
+              <div class="drawing-toolbar">
+                <span>Trace le chiffre, puis révèle la réponse.</span>
+                <button class="quiz-secondary-button" id="digit-drawing-clear" type="button" disabled>Effacer</button>
+              </div>
+            </section>
+
+            <p class="quiz-feedback drawing-feedback" id="digit-drawing-feedback" role="status" aria-live="polite">Trace le chiffre khmer correspondant au nombre affiché.</p>
+            <div class="drawing-validation-actions">
+              <button class="quiz-next-button" id="digit-drawing-reveal" data-drawing-validation type="button" disabled>Révéler le chiffre</button>
+            </div>
+            <div class="drawing-validation-actions" id="digit-drawing-assessment" hidden>
+              <button class="quiz-next-button" id="digit-drawing-accept" type="button">Oui, mon tracé correspond</button>
+              <button class="quiz-secondary-button" id="digit-drawing-reject" type="button">Non, à revoir</button>
+            </div>
+          </div>
+
+          <section class="quiz-results" id="digit-drawing-results" aria-live="polite" hidden>
+            <p class="module-kicker">SÉRIE TERMINÉE</p>
+            <h2 id="digit-drawing-results-heading">Fin de la série.</h2>
+            <p>Tu as validé <strong id="digit-drawing-result-score">0 / 10</strong> chiffres pendant cette série.</p>
+            <p class="quiz-continuation-prompt" id="digit-drawing-continuation-prompt">Que veux-tu faire ensuite ?</p>
+            <div class="quiz-continuation-actions">
+              <button class="quiz-next-button" id="digit-drawing-new-unseen" type="button">Nouveaux chiffres</button>
+              <button class="quiz-secondary-button" id="digit-drawing-new-random" type="button">Nouvelle série aléatoire</button>
+              <button class="quiz-secondary-button" id="digit-drawing-replay" type="button">Rejouer la série précédente</button>
+            </div>
+          </section>
+          <a class="back-link" href="#chiffres" data-page="chiffres">← Retour aux fiches Chiffres</a>
+        </section>
+
+        <section class="page-view secondary-view" id="page-progression" data-view="progression" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE</p>
+          <h1>Votre<br><span>progression.</span></h1>
+          <p class="study-time-intro">Le temps est compté lorsqu’une fiche est ouverte et que cette fenêtre est active. Les données restent sur cet appareil et sont synchronisées avec ton compte lorsque tu es connecté.</p>
+          <div class="study-time-notice" id="legacy-progress-notice" role="status" hidden>
+            Une ancienne progression existe dans ce navigateur. Elle n’a pas été importée automatiquement dans ce compte. Conserve sa sauvegarde avant de la restaurer.
+            <button class="account-signout" id="legacy-progress-dismiss" type="button">Masquer</button>
+          </div>
+          <p class="study-time-notice" id="study-time-notice" role="status" hidden></p>
+          <section class="study-data-actions" aria-label="Sauvegarde des données">
+            <div>
+              <p class="module-kicker">SAUVEGARDE LOCALE</p>
+              <p class="study-data-actions-copy">Télécharge une copie pour conserver ou transférer toute ta progression.</p>
+            </div>
+            <div class="study-data-buttons">
+              <button class="study-data-button" id="export-progress" type="button">Télécharger la sauvegarde</button>
+              <button class="study-data-button" id="import-progress-button" type="button">Restaurer une sauvegarde</button>
+              <input id="import-progress" type="file" accept=".json,application/json" hidden>
+            </div>
+          </section>
+
+          <section class="study-completion-summary" aria-label="Quiz terminés et séries">
+            <article class="study-time-stat">
+              <p class="module-kicker">ALPHABET — COMPLÉTIONS</p>
+              <strong class="study-time-value" id="alphabet-completion-count">0</strong>
+              <span class="study-time-caption">Jours où tous les quiz suivis ont atteint 100 %</span>
+            </article>
+            <article class="study-time-stat">
+              <p class="module-kicker">CHIFFRES — COMPLÉTIONS</p>
+              <strong class="study-time-value" id="chiffres-completion-count">0</strong>
+              <span class="study-time-caption" id="chiffres-completion-caption">Aucun quiz dans cette rubrique pour l’instant</span>
+            </article>
+            <article class="study-time-stat study-streak-stat">
+              <p class="module-kicker">SÉRIE ALPHABET + CHIFFRES</p>
+              <strong class="study-time-value" id="quiz-streak-current">0 jour</strong>
+              <span class="study-time-caption" id="quiz-streak-caption">5 quiz Alphabet et 5 quiz Chiffres à au moins 70 %</span>
+              <span class="study-time-caption" id="alphabet-qualified-rounds">Alphabet aujourd’hui : 0 / 5</span>
+              <span class="study-time-caption" id="chiffres-qualified-rounds">Chiffres aujourd’hui : 0 / 5</span>
+              <span class="study-time-caption" id="quiz-streak-record">Record : 0 jour</span>
+            </article>
+          </section>
+          <p class="study-streak-help">Pour gagner un jour de série, termine dans la même journée 5 quiz Alphabet et 5 quiz Chiffres, avec au moins 70 % de bonnes réponses à chaque quiz. Tu peux refaire le même quiz. Le quiz personnalisé ne compte pas.</p>
+          <p class="quiz-reset-schedule-note">Les quiz suivis sont réinitialisés chaque jour à minuit (heure de Paris).</p>
+
+          <section class="study-time-summary" aria-label="Temps total d’apprentissage">
+            <article class="study-time-stat">
+              <p class="module-kicker">TOUTES LES FICHES</p>
+              <strong class="study-time-value" id="study-time-total">0 h 0 min</strong>
+              <span class="study-time-caption">Temps passé au total</span>
+            </article>
+            <article class="study-time-stat">
+              <p class="module-kicker">FICHES THÉORIQUES</p>
+              <strong class="study-time-value" id="study-time-theory-total">0 h 0 min</strong>
+              <span class="study-time-caption">Hors quiz et test</span>
+            </article>
+            <article class="study-time-stat">
+              <p class="module-kicker">QUIZ ET TESTS</p>
+              <strong class="study-time-value" id="study-time-quiz-total">0 h 0 min</strong>
+              <span class="study-time-caption">Temps passé au total</span>
+            </article>
+          </section>
+
+          <section class="study-time-chart-panel" aria-labelledby="study-time-chart-heading">
+            <div class="study-time-panel-heading">
+              <div>
+                <p class="module-kicker">ACTIVITÉ</p>
+                <h2 id="study-time-chart-heading">Temps passé</h2>
+              </div>
+              <label class="study-time-scale-label" for="study-time-scale">Échelle
+                <select id="study-time-scale">
+                  <option value="day">Par jour</option>
+                  <option value="week">Par semaine</option>
+                  <option value="month">Par mois</option>
+                  <option value="quarter">Par trimestre</option>
+                  <option value="halfyear">Par demi-année</option>
+                  <option value="year">Par année</option>
+                </select>
+              </label>
+            </div>
+            <p class="study-time-chart-empty" id="study-time-chart-empty">Les temps apparaîtront ici au fil de tes séances.</p>
+            <svg class="study-time-chart" id="study-time-chart" viewBox="0 0 800 320" role="img" aria-label="Graphique du temps passé par période"></svg>
+          </section>
+
+          <section class="study-time-lessons" aria-labelledby="study-time-lessons-heading">
+            <div class="study-time-panel-heading">
+              <div>
+                <p class="module-kicker">DÉTAIL</p>
+                <h2 id="study-time-lessons-heading">Temps par fiche — Top 5</h2>
+              </div>
+            </div>
+            <div class="study-time-lesson-list" id="study-time-lesson-list"></div>
+            <a class="study-time-more-details" href="#progression-details" data-page="progression-details">Plus de détails <span aria-hidden="true">→</span></a>
+          </section>
+          <a class="back-link" href="#accueil" data-page="accueil">← Retour à la vue d’ensemble</a>
+        </section>
+
+        <section class="page-view secondary-view" id="page-progression-details" data-view="progression-details" hidden>
+          <p class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE</p>
+          <h1>Temps passé<br><span>par fiche.</span></h1>
+          <p class="study-time-intro">Retrouve le temps passé sur chaque fiche, classé par rubrique.</p>
+          <div class="study-time-details" id="study-time-all-lessons"></div>
+          <a class="back-link" href="#progression" data-page="progression">← Retour à ma progression</a>
+        </section>
+
+        <footer class="page-footer"><span>Un espace pour apprendre à votre rythme.</span><span>KHMER <i>·</i> APPRENDRE</span></footer>
+      </main>
+    </div>
+  </body>
+</html>
