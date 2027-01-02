@@ -1,10 +1,62 @@
 const progressStorage = window.khmerProgressStorage || window.localStorage;
+
+const vocabularyQuizDefinitions = [
+  { id: "fiche-vocabulaire-quiz-essentiels", prefix: "vocabulary-quiz-essentiels", number: "02",
+    title: "Les indispensables", source: "fiche-vocabulaire-1", storageKey: "khmer-vocabulaire-indispensables-quiz-v1" },
+  { id: "fiche-vocabulaire-quiz-alphabet", prefix: "vocabulary-quiz-alphabet", number: "04",
+    title: "Les mots de l’alphabet", source: "fiche-vocabulaire-9", storageKey: "khmer-vocabulaire-alphabet-quiz-v1" },
+];
+
+const vocabularyQuizTemplate = document.querySelector("#page-fiche-vocabulaire-quiz");
+vocabularyQuizDefinitions.forEach(({ id, prefix, number, title }) => {
+  const page = vocabularyQuizTemplate.cloneNode(true);
+  page.id = `page-${id}`;
+  page.dataset.view = id;
+  page.querySelectorAll("[id], [name], [aria-labelledby]").forEach((element) => {
+    ["id", "name", "aria-labelledby"].forEach((attribute) => {
+      if (element.hasAttribute(attribute)) {
+        element.setAttribute(attribute, element.getAttribute(attribute).replace("vocabulary-quiz", prefix));
+      }
+    });
+  });
+  page.querySelector(".lesson-index").textContent = `FICHE ${number}`;
+  page.querySelector("h1 span").textContent = title;
+  page.querySelector(".lesson-intro").textContent =
+    `Traduis les mots de la fiche « ${title} ». Chaque série comporte 10 questions et 10 réponses possibles.`;
+  vocabularyQuizTemplate.before(page);
+});
+
+function redrawCanvasStrokes(canvas, context, strokes) {
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  strokes.forEach((stroke) => {
+    context.beginPath();
+    context.moveTo(stroke[0], stroke[1]);
+    for (let point = 2; point < stroke.length; point += 2) {
+      context.lineTo(stroke[point], stroke[point + 1]);
+      context.stroke();
+    }
+  });
+}
+
 mountExtraQuizMarkup();
 document.querySelectorAll(".theory-sheet, .quiz-sheet").forEach((page) => {
   const backLink = page.querySelector(".back-link[data-page]");
   const topBackLink = backLink.cloneNode(true);
   topBackLink.classList.add("top-back-link");
   page.prepend(topBackLink);
+});
+document.querySelectorAll(".theory-sheet[data-view^='fiche-vocabulaire-'], .theory-sheet[data-view^='fiche-phrases-']").forEach((page) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "quiz-secondary-button sheet-pronunciation-toggle";
+  button.textContent = "Masquer les prononciations";
+  button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", () => {
+    const hidden = page.classList.toggle("pronunciations-hidden");
+    button.textContent = hidden ? "Afficher les prononciations" : "Masquer les prononciations";
+    button.setAttribute("aria-pressed", String(hidden));
+  });
+  page.querySelector("h1").insertAdjacentElement("afterend", button);
 });
 const navigationLinks = document.querySelectorAll("[data-page]");
 const pageViews = document.querySelectorAll("[data-view]");
@@ -42,17 +94,17 @@ const pageNames = {
   alphabet: "Alphabet",
   signe: "Signe",
   "fiche-signe-1": "Fiche 01 — Signe",
-  "fiche-signe-2": "Fiche 02 — Signe",
-  "fiche-signe-3": "Fiche 03 — Ä’sada",
-  "fiche-signe-4": "Fiche 04 — Sagna thiëung kaêk",
-  "fiche-signe-5": "Fiche 05 — Trreye sap",
-  "fiche-signe-6": "Fiche 06 — Rro’bate",
-  "fiche-signe-7": "Fiche 07 — Rrèr mouk",
-  "fiche-signe-8": "Fiche 08 — Saing’yo",
-  "fiche-signe-9": "Fiche 09 — Thmègne Kandol",
-  "fiche-signe-10": "Fiche 10 — Bantà",
-  "fiche-signe-11": "Fiche 11 — Pä’dè’sète",
-  "fiche-signe-12": "Fiche 12 — Tiot pi",
+  "fiche-signe-2": "Fiche 04 — Signe",
+  "fiche-signe-3": "Fiche 07 — Ä’sada",
+  "fiche-signe-4": "Fiche 08 — Sagna thiëung kaêk",
+  "fiche-signe-5": "Fiche 09 — Trreye sap",
+  "fiche-signe-6": "Fiche 10 — Rro’bate",
+  "fiche-signe-7": "Fiche 11 — Rrèr mouk",
+  "fiche-signe-8": "Fiche 12 — Saing’yo",
+  "fiche-signe-9": "Fiche 13 — Thmègne Kandol",
+  "fiche-signe-10": "Fiche 14 — Bantà",
+  "fiche-signe-11": "Fiche 15 — Pä’dè’sète",
+  "fiche-signe-12": "Fiche 16 — Tiot pi",
   "fiche-alphabet-1": "Fiche 01 — Alphabet",
   "fiche-alphabet-2": "Fiche 02 — Alphabet",
   "fiche-alphabet-3": "Quiz - Devine la lettre",
@@ -70,14 +122,22 @@ const pageNames = {
   "fiche-chiffres-6": "Quiz - Trace le chiffre",
   vocabulaire: "Vocabulaire",
   "fiche-vocabulaire-1": "Fiche 01 — Vocabulaire",
-  "fiche-vocabulaire-9": "Fiche 02 — Vocabulaire",
-  "fiche-vocabulaire-2": "Fiche 03 — Vocabulaire",
-  "fiche-vocabulaire-3": "Fiche 04 — Vocabulaire",
-  "fiche-vocabulaire-4": "Fiche 05 — Vocabulaire",
-  "fiche-vocabulaire-5": "Fiche 06 — Vocabulaire",
-  "fiche-vocabulaire-6": "Fiche 07 — Vocabulaire",
-  "fiche-vocabulaire-7": "Fiche 08 — Vocabulaire",
-  "fiche-vocabulaire-8": "Fiche 09 — Vocabulaire",
+  "fiche-vocabulaire-quiz-essentiels": "Quiz - Les indispensables",
+  "fiche-vocabulaire-9": "Fiche 03 — Vocabulaire",
+  "fiche-vocabulaire-quiz-alphabet": "Quiz - Les mots de l’alphabet",
+  "fiche-vocabulaire-11": "Fiche 05 — Vocabulaire",
+  "fiche-vocabulaire-10": "Fiche 06 — Vocabulaire",
+  "fiche-vocabulaire-quiz": "Quiz - Géographie, pays et villes",
+  "fiche-vocabulaire-trace": "Quiz - Tracer les mots",
+  "fiche-vocabulaire-2": "Fiche 09 — Vocabulaire",
+  "fiche-vocabulaire-3": "Fiche 10 — Vocabulaire",
+  "fiche-vocabulaire-4": "Fiche 11 — Vocabulaire",
+  "fiche-vocabulaire-5": "Fiche 12 — Vocabulaire",
+  "fiche-vocabulaire-6": "Fiche 13 — Vocabulaire",
+  "fiche-vocabulaire-7": "Fiche 14 — Vocabulaire",
+  "fiche-vocabulaire-8": "Fiche 15 — Vocabulaire",
+  phrases: "Phrases",
+  "fiche-phrases-1": "Fiche 01 — Phrases",
   progression: "Ma progression",
   "progression-details": "Détail du temps par fiche",
 };
@@ -371,6 +431,29 @@ function formatConsonantWithSubscript(letter) {
   return `${letter}្${letter}`;
 }
 
+function renderConsonantWithSubscript(element, letter) {
+  const text = formatConsonantWithSubscript(letter);
+  if (letter !== "ស") {
+    element.textContent = text;
+    return;
+  }
+
+  const wrapper = document.createElement("span");
+  wrapper.className = "sa-subscript";
+  const nativeGlyph = document.createElement("span");
+  nativeGlyph.className = "sa-subscript-native";
+  nativeGlyph.textContent = text;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 305 312");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M159 250 C163 242 170 239 178 241 C189 242 192 249 192 258 L192 277 C192 286 198 290 210 290 H235");
+  svg.append(path);
+  wrapper.append(nativeGlyph, svg);
+  element.replaceChildren(wrapper);
+}
+
 function formatTransliteration(consonant) {
   const sameSound = allConsonants.filter(({ transliteration }) => transliteration === consonant.transliteration);
   if (sameSound.length < 2) return consonant.transliteration;
@@ -445,8 +528,7 @@ function populateConsonantGrid(container, { interactive = false, showTranscripti
         khmerLetter.className = "consonant-letter consonant-letter-with-sub";
         if (letter === "ឡ") khmerLetter.classList.add("has-custom-la-subscript");
         khmerLetter.lang = "km";
-        khmerLetter.textContent = formatConsonantWithSubscript(letter);
-        khmerLetter.hidden = hasVocabularyFlipCards;
+        renderConsonantWithSubscript(khmerLetter, letter);
         face.append(khmerLetter);
       }
 
@@ -455,7 +537,7 @@ function populateConsonantGrid(container, { interactive = false, showTranscripti
         baseConsonant.className = "consonant-letter consonant-letter-base";
         baseConsonant.lang = "km";
         baseConsonant.textContent = letter;
-        baseConsonant.hidden = !hasVocabularyFlipCards;
+        baseConsonant.hidden = true;
         face.append(baseConsonant);
       }
 
@@ -1494,8 +1576,20 @@ let drawingQuizCorrectAnswers = 0;
 let drawingQuizQuestionAnswered = false;
 let drawingQuizDrawingValidated = false;
 let drawingQuizAdvanceTimeout = null;
+let drawingQuizAdvancePending = false;
 let drawingPointerActive = false;
 let drawingHasStroke = false;
+let drawingPointerId = null;
+let drawingCurrentStroke = null;
+const drawingQuizStrokes = [];
+const drawingQuizUndoneStrokes = [];
+
+function updateDrawingQuizHistoryButtons() {
+  document.querySelector("#drawing-quiz-undo").disabled =
+    drawingPointerActive || drawingQuizDrawingValidated || drawingQuizQuestionAnswered || drawingQuizStrokes.length === 0;
+  document.querySelector("#drawing-quiz-redo").disabled =
+    drawingPointerActive || drawingQuizDrawingValidated || drawingQuizQuestionAnswered || drawingQuizUndoneStrokes.length === 0;
+}
 
 function updateDrawingQuizProgress() {
   const foundCount = drawingQuizFoundConsonants.size;
@@ -1537,10 +1631,20 @@ function updateDrawingQuizContinuationOptions() {
 }
 
 function clearDrawingCanvas() {
+  const capturedPointerId = drawingPointerId;
+  drawingPointerActive = false;
+  drawingPointerId = null;
+  drawingCurrentStroke = null;
+  if (capturedPointerId !== null && drawingQuizCanvas.hasPointerCapture(capturedPointerId)) {
+    drawingQuizCanvas.releasePointerCapture(capturedPointerId);
+  }
   drawingContext.clearRect(0, 0, drawingQuizCanvas.width, drawingQuizCanvas.height);
+  drawingQuizStrokes.length = 0;
+  drawingQuizUndoneStrokes.length = 0;
   drawingHasStroke = false;
   document.querySelector("#drawing-quiz-clear").disabled = true;
   drawingQuizValidateButton.disabled = true;
+  updateDrawingQuizHistoryButtons();
   if (!drawingQuizQuestionAnswered) {
     drawingQuizFeedback.className = "quiz-feedback drawing-feedback";
     drawingQuizFeedback.textContent = "Trace la consonne à partir de sa transcription, puis valide ton dessin.";
@@ -1574,6 +1678,7 @@ function showDrawingQuizQuestion() {
   document.querySelector("#drawing-quiz-clear").disabled = true;
   document.querySelector("#drawing-quiz-accept").disabled = true;
   document.querySelector("#drawing-quiz-reject").disabled = true;
+  updateDrawingQuizHistoryButtons();
   drawingQuizFeedback.className = "quiz-feedback drawing-feedback";
   drawingQuizFeedback.textContent = "Trace la consonne à partir de sa transcription, puis valide ton dessin.";
   prepareDrawingCanvas();
@@ -1643,12 +1748,15 @@ function revealDrawingTarget() {
 
   drawingQuizDrawingValidated = true;
   drawingPointerActive = false;
+  drawingPointerId = null;
+  drawingCurrentStroke = null;
   const question = drawingQuizQuestions[drawingQuizQuestionIndex];
-  drawingQuizLetter.textContent = formatConsonantWithSubscript(question.letter);
+  renderConsonantWithSubscript(drawingQuizLetter, question.letter);
   drawingQuizLetter.classList.toggle("has-custom-la-subscript", question.letter === "ឡ");
   drawingQuizLetter.hidden = false;
   document.querySelector("#drawing-quiz-clear").disabled = true;
   drawingQuizValidateButton.disabled = true;
+  updateDrawingQuizHistoryButtons();
   drawingQuizAnswerActions.hidden = false;
   document.querySelector("#drawing-quiz-accept").disabled = false;
   document.querySelector("#drawing-quiz-reject").disabled = false;
@@ -1708,7 +1816,8 @@ function validateDrawing(matchesTarget) {
   document.querySelector("#drawing-quiz-reject").disabled = true;
   drawingQuizAdvanceTimeout = window.setTimeout(() => {
     drawingQuizAdvanceTimeout = null;
-    advanceDrawingQuiz();
+    if (studyTimePausedForSync) drawingQuizAdvancePending = true;
+    else advanceDrawingQuiz();
   }, 700);
 }
 
@@ -1727,27 +1836,55 @@ drawingQuizCanvas.addEventListener("pointerdown", (event) => {
   const point = getDrawingPoint(event);
   drawingContext.beginPath();
   drawingContext.moveTo(point.x, point.y);
+  drawingPointerId = event.pointerId;
+  drawingCurrentStroke = [point.x, point.y];
+  drawingQuizStrokes.push(drawingCurrentStroke);
+  drawingQuizUndoneStrokes.length = 0;
   drawingPointerActive = true;
   drawingHasStroke = true;
   document.querySelector("#drawing-quiz-clear").disabled = false;
   drawingQuizValidateButton.disabled = false;
+  updateDrawingQuizHistoryButtons();
   drawingQuizFeedback.textContent = "Ton dessin est prêt : valide-le pour révéler la consonne.";
 });
 
 drawingQuizCanvas.addEventListener("pointermove", (event) => {
-  if (!drawingPointerActive) return;
+  if (!drawingPointerActive || event.pointerId !== drawingPointerId) return;
   const point = getDrawingPoint(event);
+  drawingCurrentStroke.push(point.x, point.y);
   drawingContext.lineTo(point.x, point.y);
   drawingContext.stroke();
 });
 
 ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
-  drawingQuizCanvas.addEventListener(eventName, () => {
+  drawingQuizCanvas.addEventListener(eventName, (event) => {
+    if (event.pointerId !== drawingPointerId) return;
     drawingPointerActive = false;
+    drawingPointerId = null;
+    drawingCurrentStroke = null;
+    updateDrawingQuizHistoryButtons();
   });
 });
 
 document.querySelector("#drawing-quiz-clear").addEventListener("click", clearDrawingCanvas);
+document.querySelector("#drawing-quiz-undo").addEventListener("click", () => {
+  if (drawingPointerActive || drawingQuizDrawingValidated || drawingQuizQuestionAnswered || drawingQuizStrokes.length === 0) return;
+  drawingQuizUndoneStrokes.push(drawingQuizStrokes.pop());
+  redrawCanvasStrokes(drawingQuizCanvas, drawingContext, drawingQuizStrokes);
+  drawingHasStroke = drawingQuizStrokes.length > 0;
+  document.querySelector("#drawing-quiz-clear").disabled = !drawingHasStroke;
+  drawingQuizValidateButton.disabled = !drawingHasStroke;
+  updateDrawingQuizHistoryButtons();
+});
+document.querySelector("#drawing-quiz-redo").addEventListener("click", () => {
+  if (drawingPointerActive || drawingQuizDrawingValidated || drawingQuizQuestionAnswered || drawingQuizUndoneStrokes.length === 0) return;
+  drawingQuizStrokes.push(drawingQuizUndoneStrokes.pop());
+  redrawCanvasStrokes(drawingQuizCanvas, drawingContext, drawingQuizStrokes);
+  drawingHasStroke = drawingQuizStrokes.length > 0;
+  document.querySelector("#drawing-quiz-clear").disabled = !drawingHasStroke;
+  drawingQuizValidateButton.disabled = !drawingHasStroke;
+  updateDrawingQuizHistoryButtons();
+});
 drawingQuizValidateButton.addEventListener("click", revealDrawingTarget);
 document.querySelector("#drawing-quiz-accept").addEventListener("click", () => validateDrawing(true));
 document.querySelector("#drawing-quiz-reject").addEventListener("click", () => validateDrawing(false));
@@ -1789,6 +1926,8 @@ const customQuizCanvas = document.querySelector("#custom-quiz-canvas");
 const customQuizDrawingPanel = document.querySelector("#custom-quiz-drawing-panel");
 const customQuizDrawingContext = customQuizCanvas.getContext("2d");
 const customQuizClearButton = document.querySelector("#custom-quiz-clear");
+const customQuizUndoButton = document.querySelector("#custom-quiz-undo");
+const customQuizRedoButton = document.querySelector("#custom-quiz-redo");
 const customQuizRevealButton = document.querySelector("#custom-quiz-reveal");
 const customQuizRevealedLetter = document.querySelector("#custom-quiz-revealed-letter");
 const customQuizSelfAssessment = document.querySelector("#custom-quiz-self-assessment");
@@ -1801,12 +1940,22 @@ let customQuizQuestionAnswered = false;
 let customQuizDrawingPointerActive = false;
 let customQuizDrawingHasStroke = false;
 let customQuizDrawingRevealed = false;
+let customQuizDrawingPointerId = null;
+let customQuizDrawingCurrentStroke = null;
+const customQuizDrawingStrokes = [];
+const customQuizDrawingUndoneStrokes = [];
 
 if (!customQuizDrawingContext) throw new Error("La zone de dessin du quiz personnalisé n’a pas pu être initialisée.");
 customQuizDrawingContext.lineWidth = 14;
 customQuizDrawingContext.lineCap = "round";
 customQuizDrawingContext.lineJoin = "round";
 customQuizDrawingContext.strokeStyle = "#dce8d4";
+
+function updateCustomQuizDrawingHistoryButtons() {
+  const locked = customQuizDrawingPointerActive || customQuizDrawingRevealed || customQuizQuestionAnswered;
+  customQuizUndoButton.disabled = locked || customQuizDrawingStrokes.length === 0;
+  customQuizRedoButton.disabled = locked || customQuizDrawingUndoneStrokes.length === 0;
+}
 
 function updateCustomQuizSetup() {
   const selectedTypeCount = customQuizTypeInputs.filter(({ checked }) => checked).length;
@@ -1846,9 +1995,17 @@ function resetCustomQuizSession() {
 }
 
 function clearCustomDrawing() {
+  const capturedPointerId = customQuizDrawingPointerId;
+  customQuizDrawingPointerActive = false;
+  customQuizDrawingPointerId = null;
+  customQuizDrawingCurrentStroke = null;
+  if (capturedPointerId !== null && customQuizCanvas.hasPointerCapture(capturedPointerId)) {
+    customQuizCanvas.releasePointerCapture(capturedPointerId);
+  }
   customQuizDrawingContext.clearRect(0, 0, customQuizCanvas.width, customQuizCanvas.height);
   customQuizDrawingContext.beginPath();
-  customQuizDrawingPointerActive = false;
+  customQuizDrawingStrokes.length = 0;
+  customQuizDrawingUndoneStrokes.length = 0;
   customQuizDrawingHasStroke = false;
   customQuizDrawingRevealed = false;
   customQuizRevealedLetter.hidden = true;
@@ -1857,6 +2014,7 @@ function clearCustomDrawing() {
   customQuizRevealButton.disabled = true;
   customQuizRevealButton.hidden = false;
   customQuizNextButton.disabled = true;
+  updateCustomQuizDrawingHistoryButtons();
 }
 
 function showCustomQuizQuestion() {
@@ -1926,7 +2084,7 @@ function showCustomQuizQuestion() {
   } else if (question.type === "sound") {
     customQuizQuestionLabel.textContent = "QUEL EST LE SON DE CETTE CONSONNE ?";
     customQuizPromptLabel.textContent = "CONSONNE KHMER";
-    customQuizPrompt.textContent = formatConsonantWithSubscript(question.letter);
+    renderConsonantWithSubscript(customQuizPrompt, question.letter);
     customQuizPrompt.lang = "km";
     customQuizPrompt.classList.add("quiz-letter-prompt");
   } else {
@@ -2094,7 +2252,7 @@ customSoundAnswerGrid.addEventListener("click", (event) => {
 });
 
 customQuizCanvas.addEventListener("pointerdown", (event) => {
-  if (customQuizQuestionAnswered || customQuizDrawingRevealed) return;
+  if (customQuizQuestionAnswered || customQuizDrawingRevealed || customQuizDrawingPointerActive) return;
   event.preventDefault();
   customQuizCanvas.setPointerCapture(event.pointerId);
   const bounds = customQuizCanvas.getBoundingClientRect();
@@ -2102,38 +2260,72 @@ customQuizCanvas.addEventListener("pointerdown", (event) => {
   const y = ((event.clientY - bounds.top) / bounds.height) * customQuizCanvas.height;
   customQuizDrawingContext.beginPath();
   customQuizDrawingContext.moveTo(x, y);
+  customQuizDrawingPointerId = event.pointerId;
+  customQuizDrawingCurrentStroke = [x, y];
+  customQuizDrawingStrokes.push(customQuizDrawingCurrentStroke);
+  customQuizDrawingUndoneStrokes.length = 0;
   customQuizDrawingPointerActive = true;
   customQuizDrawingHasStroke = true;
   customQuizClearButton.disabled = false;
   customQuizRevealButton.disabled = false;
+  updateCustomQuizDrawingHistoryButtons();
   customQuizFeedback.textContent = "Ton tracé est prêt : révèle la lettre pour t’auto-évaluer.";
 });
 customQuizCanvas.addEventListener("pointermove", (event) => {
-  if (!customQuizDrawingPointerActive) return;
+  if (!customQuizDrawingPointerActive || event.pointerId !== customQuizDrawingPointerId) return;
   const bounds = customQuizCanvas.getBoundingClientRect();
   const x = ((event.clientX - bounds.left) / bounds.width) * customQuizCanvas.width;
   const y = ((event.clientY - bounds.top) / bounds.height) * customQuizCanvas.height;
+  customQuizDrawingCurrentStroke.push(x, y);
   customQuizDrawingContext.lineTo(x, y);
   customQuizDrawingContext.stroke();
 });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
-  customQuizCanvas.addEventListener(eventName, () => {
+  customQuizCanvas.addEventListener(eventName, (event) => {
+    if (event.pointerId !== customQuizDrawingPointerId) return;
     customQuizDrawingPointerActive = false;
+    customQuizDrawingPointerId = null;
+    customQuizDrawingCurrentStroke = null;
+    updateCustomQuizDrawingHistoryButtons();
   });
 });
 customQuizClearButton.addEventListener("click", clearCustomDrawing);
+customQuizUndoButton.addEventListener("click", () => {
+  if (customQuizDrawingPointerActive || customQuizDrawingRevealed || customQuizQuestionAnswered ||
+      customQuizDrawingStrokes.length === 0) return;
+  customQuizDrawingUndoneStrokes.push(customQuizDrawingStrokes.pop());
+  redrawCanvasStrokes(customQuizCanvas, customQuizDrawingContext, customQuizDrawingStrokes);
+  customQuizDrawingHasStroke = customQuizDrawingStrokes.length > 0;
+  customQuizClearButton.disabled = !customQuizDrawingHasStroke;
+  customQuizRevealButton.disabled = !customQuizDrawingHasStroke;
+  updateCustomQuizDrawingHistoryButtons();
+});
+customQuizRedoButton.addEventListener("click", () => {
+  if (customQuizDrawingPointerActive || customQuizDrawingRevealed || customQuizQuestionAnswered ||
+      customQuizDrawingUndoneStrokes.length === 0) return;
+  customQuizDrawingStrokes.push(customQuizDrawingUndoneStrokes.pop());
+  redrawCanvasStrokes(customQuizCanvas, customQuizDrawingContext, customQuizDrawingStrokes);
+  customQuizDrawingHasStroke = customQuizDrawingStrokes.length > 0;
+  customQuizClearButton.disabled = !customQuizDrawingHasStroke;
+  customQuizRevealButton.disabled = !customQuizDrawingHasStroke;
+  updateCustomQuizDrawingHistoryButtons();
+});
 customQuizRevealButton.addEventListener("click", () => {
   if (!customQuizDrawingHasStroke || customQuizDrawingRevealed || customQuizQuestionAnswered) return;
   customQuizDrawingRevealed = true;
   customQuizDrawingPointerActive = false;
+  customQuizDrawingPointerId = null;
+  customQuizDrawingCurrentStroke = null;
   const question = customQuizQuestions[customQuizQuestionIndex];
-  customQuizRevealedLetter.textContent = question.kind === "consonant" ? formatConsonantWithSubscript(question.letter) :
+  if (question.kind === "consonant") renderConsonantWithSubscript(customQuizRevealedLetter, question.letter);
+  else customQuizRevealedLetter.textContent =
     [...new Set(customQuizItems.filter((item) => item.kind === question.kind && item.series === question.series &&
       item.transliteration === question.transliteration).map((item) => item.letter))].join(" / ");
   customQuizRevealedLetter.classList.toggle("has-custom-la-subscript", question.kind === "consonant" && question.letter === "ឡ");
   customQuizRevealedLetter.hidden = false;
   customQuizClearButton.disabled = true;
   customQuizRevealButton.hidden = true;
+  updateCustomQuizDrawingHistoryButtons();
   customQuizSelfAssessment.hidden = false;
   customQuizFeedback.textContent = "Compare ton tracé à la lettre révélée.";
 });
@@ -2395,6 +2587,11 @@ let digitDrawingPointerActive = false;
 let digitDrawingHasStroke = false;
 let digitDrawingRevealed = false;
 let digitDrawingAdvanceTimeout = null;
+let digitDrawingAdvancePending = false;
+let digitDrawingPointerId = null;
+let digitDrawingCurrentStroke = null;
+const digitDrawingStrokes = [];
+const digitDrawingUndoneStrokes = [];
 const digitDrawingCanvas = document.querySelector("#digit-drawing-canvas");
 const digitDrawingContext = digitDrawingCanvas.getContext("2d");
 if (!digitDrawingContext) throw new Error("La zone de dessin des chiffres n’a pas pu être initialisée.");
@@ -2402,6 +2599,12 @@ digitDrawingContext.lineWidth = 14;
 digitDrawingContext.lineCap = "round";
 digitDrawingContext.lineJoin = "round";
 digitDrawingContext.strokeStyle = "#dce8d4";
+
+function updateDigitDrawingHistoryButtons() {
+  const locked = digitDrawingPointerActive || digitDrawingRevealed || digitDrawingQuestionAnswered;
+  document.querySelector("#digit-drawing-undo").disabled = locked || digitDrawingStrokes.length === 0;
+  document.querySelector("#digit-drawing-redo").disabled = locked || digitDrawingUndoneStrokes.length === 0;
+}
 
 function updateDigitDrawingProgress() {
   const foundCount = digitDrawingFoundDigits.size;
@@ -2444,11 +2647,21 @@ function updateDigitDrawingContinuationOptions() {
 }
 
 function clearDigitDrawingCanvas() {
+  const capturedPointerId = digitDrawingPointerId;
+  digitDrawingPointerActive = false;
+  digitDrawingPointerId = null;
+  digitDrawingCurrentStroke = null;
+  if (capturedPointerId !== null && digitDrawingCanvas.hasPointerCapture(capturedPointerId)) {
+    digitDrawingCanvas.releasePointerCapture(capturedPointerId);
+  }
   digitDrawingContext.clearRect(0, 0, digitDrawingCanvas.width, digitDrawingCanvas.height);
   digitDrawingContext.beginPath();
+  digitDrawingStrokes.length = 0;
+  digitDrawingUndoneStrokes.length = 0;
   digitDrawingHasStroke = false;
   document.querySelector("#digit-drawing-clear").disabled = true;
   document.querySelector("#digit-drawing-reveal").disabled = true;
+  updateDigitDrawingHistoryButtons();
   if (!digitDrawingQuestionAnswered) {
     const feedback = document.querySelector("#digit-drawing-feedback");
     feedback.className = "quiz-feedback drawing-feedback";
@@ -2542,11 +2755,14 @@ function revealDigitDrawingTarget() {
   if (!digitDrawingHasStroke || digitDrawingRevealed || digitDrawingQuestionAnswered) return;
   digitDrawingRevealed = true;
   digitDrawingPointerActive = false;
+  digitDrawingPointerId = null;
+  digitDrawingCurrentStroke = null;
   document.querySelector("#digit-drawing-target").hidden = false;
   document.querySelector("#digit-drawing-clear").disabled = true;
   document.querySelector("#digit-drawing-reveal").disabled = true;
   document.querySelector("#digit-drawing-reveal").hidden = true;
   document.querySelector("#digit-drawing-assessment").hidden = false;
+  updateDigitDrawingHistoryButtons();
   const feedback = document.querySelector("#digit-drawing-feedback");
   feedback.className = "quiz-feedback drawing-feedback";
   feedback.textContent = "Ton tracé correspond-il au chiffre affiché ?";
@@ -2603,34 +2819,63 @@ function validateDigitDrawing(matchesTarget) {
   document.querySelector("#digit-drawing-reject").disabled = true;
   digitDrawingAdvanceTimeout = window.setTimeout(() => {
     digitDrawingAdvanceTimeout = null;
-    advanceDigitDrawingQuiz();
+    if (studyTimePausedForSync) digitDrawingAdvancePending = true;
+    else advanceDigitDrawingQuiz();
   }, 700);
 }
 
 digitDrawingCanvas.addEventListener("pointerdown", (event) => {
-  if (digitDrawingQuestionAnswered || digitDrawingRevealed) return;
+  if (digitDrawingQuestionAnswered || digitDrawingRevealed || digitDrawingPointerActive) return;
   event.preventDefault();
   digitDrawingCanvas.setPointerCapture(event.pointerId);
   const point = getDigitDrawingPoint(event);
   digitDrawingContext.beginPath();
   digitDrawingContext.moveTo(point.x, point.y);
+  digitDrawingPointerId = event.pointerId;
+  digitDrawingCurrentStroke = [point.x, point.y];
+  digitDrawingStrokes.push(digitDrawingCurrentStroke);
+  digitDrawingUndoneStrokes.length = 0;
   digitDrawingPointerActive = true;
   digitDrawingHasStroke = true;
   document.querySelector("#digit-drawing-clear").disabled = false;
   document.querySelector("#digit-drawing-reveal").disabled = false;
+  updateDigitDrawingHistoryButtons();
 });
 digitDrawingCanvas.addEventListener("pointermove", (event) => {
-  if (!digitDrawingPointerActive) return;
+  if (!digitDrawingPointerActive || event.pointerId !== digitDrawingPointerId) return;
   const point = getDigitDrawingPoint(event);
+  digitDrawingCurrentStroke.push(point.x, point.y);
   digitDrawingContext.lineTo(point.x, point.y);
   digitDrawingContext.stroke();
 });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
-  digitDrawingCanvas.addEventListener(eventName, () => {
+  digitDrawingCanvas.addEventListener(eventName, (event) => {
+    if (event.pointerId !== digitDrawingPointerId) return;
     digitDrawingPointerActive = false;
+    digitDrawingPointerId = null;
+    digitDrawingCurrentStroke = null;
+    updateDigitDrawingHistoryButtons();
   });
 });
 document.querySelector("#digit-drawing-clear").addEventListener("click", clearDigitDrawingCanvas);
+document.querySelector("#digit-drawing-undo").addEventListener("click", () => {
+  if (digitDrawingPointerActive || digitDrawingRevealed || digitDrawingQuestionAnswered || digitDrawingStrokes.length === 0) return;
+  digitDrawingUndoneStrokes.push(digitDrawingStrokes.pop());
+  redrawCanvasStrokes(digitDrawingCanvas, digitDrawingContext, digitDrawingStrokes);
+  digitDrawingHasStroke = digitDrawingStrokes.length > 0;
+  document.querySelector("#digit-drawing-clear").disabled = !digitDrawingHasStroke;
+  document.querySelector("#digit-drawing-reveal").disabled = !digitDrawingHasStroke;
+  updateDigitDrawingHistoryButtons();
+});
+document.querySelector("#digit-drawing-redo").addEventListener("click", () => {
+  if (digitDrawingPointerActive || digitDrawingRevealed || digitDrawingQuestionAnswered || digitDrawingUndoneStrokes.length === 0) return;
+  digitDrawingStrokes.push(digitDrawingUndoneStrokes.pop());
+  redrawCanvasStrokes(digitDrawingCanvas, digitDrawingContext, digitDrawingStrokes);
+  digitDrawingHasStroke = digitDrawingStrokes.length > 0;
+  document.querySelector("#digit-drawing-clear").disabled = !digitDrawingHasStroke;
+  document.querySelector("#digit-drawing-reveal").disabled = !digitDrawingHasStroke;
+  updateDigitDrawingHistoryButtons();
+});
 document.querySelector("#digit-drawing-reveal").addEventListener("click", revealDigitDrawingTarget);
 document.querySelector("#digit-drawing-accept").addEventListener("click", () => validateDigitDrawing(true));
 document.querySelector("#digit-drawing-reject").addEventListener("click", () => validateDigitDrawing(false));
@@ -2643,6 +2888,575 @@ updateDigitDrawingContinuationOptions();
 
 const extraQuizItems = createExtraQuizItems();
 const extraQuizControllers = initializeExtraQuizzes(extraQuizItems);
+
+const vocabularyItems = (() => {
+  const words = new Map();
+  const addWord = (khmer, french, pronunciation) => {
+    if (!khmer || !french || !pronunciation) throw new Error("Une entrée du quiz de vocabulaire est incomplète.");
+    const word = words.get(khmer) || { khmer, translations: [], pronunciation };
+    french.split(",").map((part) => part.trim()).filter(Boolean).forEach((part) => {
+      if (!word.translations.some((existing) => existing.toLocaleLowerCase("fr") === part.toLocaleLowerCase("fr"))) {
+        word.translations.push(part);
+      }
+    });
+    words.set(khmer, word);
+  };
+  document.querySelectorAll("#page-fiche-vocabulaire-11 [aria-labelledby='geography-physical-heading'] .vocabulary-card").forEach((card) => {
+    addWord(card.querySelector(".vocabulary-khmer").textContent.trim(),
+      card.querySelector(".vocabulary-pronunciation + p").textContent.trim(), card.dataset.pronunciationApi);
+  });
+  document.querySelectorAll("#page-fiche-vocabulaire-11 .geography-table tbody tr").forEach((row) => {
+    addWord(row.cells[0].textContent.trim(), row.cells[2].textContent.trim(), row.dataset.pronunciationApi);
+  });
+  document.querySelectorAll("#page-fiche-vocabulaire-10 .city-name-table tbody tr").forEach((row) => {
+    addWord(row.cells[0].textContent.trim(), row.cells[1].childNodes[0].textContent.trim(), row.cells[2].textContent.trim());
+  });
+  const items = [...words.values()].map(({ khmer, translations, pronunciation }) =>
+    ({ khmer, french: translations.join(" / "), pronunciation }));
+  if (items.length < 10 || new Set(items.map(({ french }) => french)).size < 10) {
+    throw new Error("Le quiz de vocabulaire nécessite au moins dix traductions distinctes.");
+  }
+  return items;
+})();
+
+function createVocabularyQuiz({ id, prefix, storageKey, items }) {
+  const page = document.querySelector(`#page-${id}`);
+  const get = (name) => page.querySelector(`#${prefix}-${name}`);
+  const notice = get("notice");
+  const answerGrid = get("answers");
+  const nextButton = get("next");
+  const session = get("session");
+  const results = get("results");
+  if (new Set(items.map((item) => item.khmer)).size < 10 ||
+      new Set(items.map((item) => item.french)).size < 10) {
+    throw new Error(`Le quiz ${id} nécessite au moins dix mots et traductions distincts.`);
+  }
+  const questionsByKey = new Map(items.flatMap((item) => ["khmer", "french"].map((direction) => {
+    const key = `${direction}:${item.khmer}`;
+    return [key, { key, item, direction }];
+  })));
+  const found = new Set();
+  const seen = new Set();
+  const missed = new Set();
+  let previous = [];
+  let questions = [];
+  let index = 0;
+  let score = 0;
+  let answered = false;
+  let storageReadable = true;
+
+  function load() {
+    let saved;
+    try {
+      const value = progressStorage.getItem(storageKey);
+      saved = value === null ? { found: [], seen: [], missed: [], previous: [] } : JSON.parse(value);
+      for (const key of ["found", "seen", "missed", "previous"]) {
+        if (!Array.isArray(saved[key]) || saved[key].some((item) => typeof item !== "string") ||
+            new Set(saved[key]).size !== saved[key].length ||
+            (key === "previous" && saved[key].length !== 0 && saved[key].length !== 10)) {
+          throw new TypeError("Données de quiz invalides.");
+        }
+      }
+      if (["found", "seen", "missed", "previous"].some((key) => saved[key].some((id) => !questionsByKey.has(id)))) {
+        showStorageNotice("Le vocabulaire a changé : les anciennes entrées absentes ne sont plus suivies.", notice);
+      }
+      found.clear();
+      seen.clear();
+      missed.clear();
+      storageReadable = true;
+      saved.found.filter((id) => questionsByKey.has(id)).forEach((id) => found.add(id));
+      saved.seen.filter((id) => questionsByKey.has(id)).forEach((id) => seen.add(id));
+      saved.missed.filter((id) => questionsByKey.has(id)).forEach((id) => missed.add(id));
+      previous = saved.previous.every((id) => questionsByKey.has(id)) ? saved.previous : [];
+    } catch (error) {
+      storageReadable = false;
+      showStorageNotice("La progression de ce quiz n’a pas pu être lue. Elle sera suivie pour cette session seulement.", notice);
+      found.clear();
+      seen.clear();
+      missed.clear();
+      previous = [];
+    }
+  }
+
+  function persist() {
+    if (!storageReadable) return;
+    try {
+      progressStorage.setItem(storageKey, JSON.stringify({
+        found: [...found], seen: [...seen], missed: [...missed], previous,
+      }));
+    } catch (error) {
+      showStorageNotice("La progression de ce quiz n’a pas pu être enregistrée sur cet appareil.", notice);
+    }
+  }
+
+  function updateProgress() {
+    const total = questionsByKey.size;
+    const percent = Math.round(found.size / total * 100);
+    get("count").textContent = `${found.size} / ${total}`;
+    get("percent").textContent = `${percent}%`;
+    document.querySelector(`#${prefix}-list-count`).textContent = `${found.size} / ${total}`;
+    document.querySelector(`#${prefix}-list-percent`).textContent = `${percent}%`;
+    get("bar").style.width = `${percent}%`;
+    const track = get("track");
+    track.setAttribute("aria-valuemax", String(total));
+    track.setAttribute("aria-valuenow", String(found.size));
+    document.querySelector(`#${prefix}-reset`).disabled = seen.size === 0 && found.size === 0;
+    get("replay").disabled = previous.length !== 10;
+  }
+
+  function showQuestion() {
+    const question = questions[index];
+    const target = question.direction === "khmer" ? "khmer" : "french";
+    const prompt = target === "khmer" ? "french" : "khmer";
+    const choicesByText = new Map();
+    const translations = question.item.french.toLocaleLowerCase("fr").split(/\s+\/\s+/);
+    shuffleConsonants(items).forEach((item) => {
+      const ambiguous = item.french.toLocaleLowerCase("fr").split(/\s+\/\s+/)
+        .some((translation) => translations.includes(translation));
+      if (!ambiguous && item[target] !== question.item[target] && !choicesByText.has(item[target])) {
+        choicesByText.set(item[target], item);
+      }
+    });
+    if (choicesByText.size < 9) throw new Error("Pas assez de réponses distinctes pour le quiz de vocabulaire.");
+    const choices = shuffleConsonants([question.item, ...[...choicesByText.values()].slice(0, 9)]);
+    get("round").textContent = `${index + 1} / 10`;
+    get("label").textContent = target === "khmer"
+      ? "QUEL EST LE MOT KHMER ?" : "QUELLE EST LA TRADUCTION FRANÇAISE ?";
+    const promptElement = get("prompt");
+    promptElement.textContent = question.item[prompt];
+    promptElement.lang = prompt === "khmer" ? "km" : "fr";
+    promptElement.classList.toggle("quiz-letter-prompt", prompt === "khmer");
+    const feedback = get("feedback");
+    feedback.className = "quiz-feedback";
+    feedback.textContent = target === "khmer" ? "Choisis la réponse en khmer." : "Choisis la traduction française.";
+    answerGrid.replaceChildren();
+    choices.forEach((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "quiz-option digit-quiz-option vocabulary-quiz-option";
+      button.textContent = item[target];
+      button.lang = target === "khmer" ? "km" : "fr";
+      button.dataset.answer = item[target];
+      button.setAttribute("aria-pressed", "false");
+      answerGrid.append(button);
+    });
+    answered = false;
+    nextButton.disabled = true;
+    if (!seen.has(question.key)) {
+      seen.add(question.key);
+      persist();
+      updateProgress();
+    }
+  }
+
+  function start(mode = "unseen") {
+    if (mode === "replay") {
+      if (previous.length !== 10) return;
+      questions = previous.map((key) => questionsByKey.get(key));
+    } else {
+      const selectedMode = page.querySelector(`input[name='${prefix}-mode']:checked`).value;
+      const directions = selectedMode === "mixed"
+        ? shuffleConsonants(["khmer", "khmer", "khmer", "khmer", "khmer", "french", "french", "french", "french", "french"])
+        : Array(10).fill(selectedMode);
+      const usedWords = new Set();
+      questions = directions.map((direction) => {
+        const candidates = shuffleConsonants(items.filter((item) => !usedWords.has(item.khmer)))
+          .map((item) => questionsByKey.get(`${direction}:${item.khmer}`));
+        const question = mode === "random" ? candidates[0]
+          : candidates.find(({ key }) => !seen.has(key) || missed.has(key)) || candidates[0];
+        usedWords.add(question.item.khmer);
+        return question;
+      });
+    }
+    index = 0;
+    score = 0;
+    session.hidden = false;
+    results.hidden = true;
+    showQuestion();
+  }
+
+  answerGrid.addEventListener("click", (event) => {
+    const selected = event.target.closest(".quiz-option");
+    if (!selected || !answerGrid.contains(selected) || answered) return;
+    const question = questions[index];
+    const correctAnswer = question.item[question.direction];
+    const correct = selected.dataset.answer === correctAnswer;
+    answered = true;
+    answerGrid.querySelectorAll(".quiz-option").forEach((button) => {
+      button.disabled = true;
+      if (button.dataset.answer === correctAnswer) button.classList.add("is-correct");
+    });
+    selected.setAttribute("aria-pressed", "true");
+    const feedback = get("feedback");
+    feedback.classList.add(correct ? "is-correct" : "is-wrong");
+    if (correct) {
+      score += 1;
+      found.add(question.key);
+      missed.delete(question.key);
+      feedback.textContent = "Bien joué !";
+    } else {
+      selected.classList.add("is-wrong");
+      missed.add(question.key);
+      feedback.textContent = `Raté. La bonne réponse était ${correctAnswer}.`;
+    }
+    persist();
+    updateProgress();
+    updateOverviewModuleStats();
+    if (correct && found.size === questionsByKey.size) recordQuizCompletion(id);
+    nextButton.disabled = false;
+  });
+
+  nextButton.addEventListener("click", () => {
+    if (!answered || session.hidden) return;
+    if (index < 9) {
+      index += 1;
+      showQuestion();
+    } else {
+      previous = questions.map(({ key }) => key);
+      persist();
+      updateProgress();
+      session.hidden = true;
+      results.hidden = false;
+      get("score").textContent = `${score} / 10`;
+      recordCompletedQuizRound(id, score, 10);
+    }
+  });
+  page.querySelectorAll(`input[name='${prefix}-mode']`).forEach((input) => {
+    input.addEventListener("change", () => start());
+  });
+  get("unseen").addEventListener("click", () => start());
+  get("random").addEventListener("click", () => start("random"));
+  get("replay").addEventListener("click", () => start("replay"));
+  document.querySelector(`#${prefix}-reset`).addEventListener("click", () => {
+    if (!window.confirm("Réinitialiser la progression et l’historique de ce quiz ?")) return;
+    clear();
+    try {
+      progressStorage.removeItem(storageKey);
+      storageReadable = true;
+      notice.hidden = true;
+    } catch (error) {
+      showStorageNotice("Le quiz a été réinitialisé pour cette session, mais ses données n’ont pas pu être effacées.", notice);
+    }
+    updateProgress();
+    clearQuizCompletionDate(id);
+    updateOverviewModuleStats();
+    if (currentPageName === id) start();
+  });
+
+  function clear() {
+    found.clear();
+    seen.clear();
+    missed.clear();
+    previous = [];
+    storageReadable = true;
+  }
+  load();
+  updateProgress();
+  return { id, storageKey, start, clear, reload: load, updateProgress, progress: () => found.size / questionsByKey.size };
+}
+
+const vocabularyQuizzes = [
+  createVocabularyQuiz({ id: "fiche-vocabulaire-quiz", prefix: "vocabulary-quiz",
+    storageKey: "khmer-vocabulaire-geographie-quiz-v1", items: vocabularyItems }),
+  ...vocabularyQuizDefinitions.map((definition) => createVocabularyQuiz({
+    ...definition,
+    items: [...document.querySelectorAll(`#page-${definition.source} .vocabulary-card`)].map((card) => {
+      const french = card.querySelector(".module-kicker").textContent.trim().toLocaleLowerCase("fr");
+      return {
+        khmer: card.querySelector(".vocabulary-khmer").textContent.trim(),
+        french: french.charAt(0).toLocaleUpperCase("fr") + french.slice(1),
+      };
+    }),
+  })),
+];
+
+const vocabularyDrawing = (() => {
+  const page = document.querySelector("#page-fiche-vocabulaire-trace");
+  const get = (name) => page.querySelector(`#vocabulary-drawing-${name}`);
+  const canvas = get("canvas");
+  const context = canvas.getContext("2d");
+  const notice = get("notice");
+  const storageKey = "khmer-vocabulaire-geographie-trace-v1";
+  const itemsById = new Map(vocabularyItems.map((item) => [item.khmer, item]));
+  const found = new Set();
+  const seen = new Set();
+  const missed = new Set();
+  const strokes = [];
+  const undone = [];
+  let previous = [];
+  let questions = [];
+  let index = 0;
+  let score = 0;
+  let validated = false;
+  let answered = false;
+  let pointer = null;
+  let currentStroke = null;
+  let timer = null;
+  let pendingAdvance = false;
+  let storageReadable = true;
+
+  function load() {
+    try {
+      const value = progressStorage.getItem(storageKey);
+      const saved = value === null ? { found: [], seen: [], missed: [], previous: [] } : JSON.parse(value);
+      for (const key of ["found", "seen", "missed", "previous"]) {
+        if (!Array.isArray(saved[key]) || saved[key].some((id) => typeof id !== "string") ||
+            new Set(saved[key]).size !== saved[key].length ||
+            (key === "previous" && saved[key].length !== 0 && saved[key].length !== 10)) {
+          throw new TypeError("Données de quiz invalides.");
+        }
+      }
+      if (["found", "seen", "missed", "previous"].some((key) => saved[key].some((id) => !itemsById.has(id)))) {
+        showStorageNotice("Le vocabulaire a changé : les anciennes entrées absentes ne sont plus suivies.", notice);
+      }
+      found.clear();
+      seen.clear();
+      missed.clear();
+      storageReadable = true;
+      saved.found.filter((id) => itemsById.has(id)).forEach((id) => found.add(id));
+      saved.seen.filter((id) => itemsById.has(id)).forEach((id) => seen.add(id));
+      saved.missed.filter((id) => itemsById.has(id)).forEach((id) => missed.add(id));
+      previous = saved.previous.every((id) => itemsById.has(id)) ? saved.previous : [];
+    } catch (error) {
+      clear();
+      storageReadable = false;
+      showStorageNotice("La progression de ce quiz n’a pas pu être lue. Elle sera suivie pour cette session seulement.", notice);
+    }
+  }
+
+  function persist() {
+    if (!storageReadable) return;
+    try {
+      progressStorage.setItem(storageKey, JSON.stringify({ found: [...found], seen: [...seen], missed: [...missed], previous }));
+    } catch (error) {
+      showStorageNotice("La progression de ce quiz n’a pas pu être enregistrée sur cet appareil.", notice);
+    }
+  }
+
+  function updateProgress() {
+    const total = vocabularyItems.length;
+    const percent = Math.round(found.size / total * 100);
+    get("count").textContent = `${found.size} / ${total}`;
+    get("percent").textContent = `${percent}%`;
+    document.querySelector("#vocabulary-drawing-list-count").textContent = `${found.size} / ${total}`;
+    document.querySelector("#vocabulary-drawing-list-percent").textContent = `${percent}%`;
+    get("bar").style.width = `${percent}%`;
+    get("track").setAttribute("aria-valuemax", String(total));
+    get("track").setAttribute("aria-valuenow", String(found.size));
+    document.querySelector("#vocabulary-drawing-reset").disabled = seen.size === 0 && found.size === 0;
+    get("replay").disabled = previous.length !== 10;
+  }
+
+  function updateButtons() {
+    const locked = validated || answered;
+    get("undo").disabled = locked || pointer !== null || strokes.length === 0;
+    get("redo").disabled = locked || pointer !== null || undone.length === 0;
+    get("clear").disabled = locked || strokes.length === 0;
+    get("validate").disabled = locked || strokes.length === 0;
+  }
+
+  function clearCanvas() {
+    const captured = pointer;
+    pointer = null;
+    currentStroke = null;
+    if (captured !== null && canvas.hasPointerCapture(captured)) canvas.releasePointerCapture(captured);
+    strokes.length = 0;
+    undone.length = 0;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    updateButtons();
+  }
+
+  function showQuestion() {
+    const item = questions[index];
+    validated = false;
+    answered = false;
+    get("round").textContent = `${index + 1} / 10`;
+    get("prompt").textContent = item.french;
+    get("target").textContent = item.khmer;
+    get("target").hidden = true;
+    get("pronunciation").textContent = item.pronunciation;
+    get("pronunciation").hidden = true;
+    get("pronunciation-toggle").textContent = "Afficher prononciation API";
+    get("pronunciation-toggle").setAttribute("aria-expanded", "false");
+    get("answer-actions").hidden = true;
+    get("accept").disabled = false;
+    get("reject").disabled = false;
+    get("feedback").className = "quiz-feedback drawing-feedback";
+    get("feedback").textContent = "Trace le mot à partir de sa traduction, puis valide ton dessin.";
+    clearCanvas();
+    seen.add(item.khmer);
+    persist();
+    updateProgress();
+  }
+
+  function start(mode = "unseen") {
+    if (timer !== null) window.clearTimeout(timer);
+    timer = null;
+    pendingAdvance = false;
+    if (mode === "replay") {
+      if (previous.length !== 10) return;
+      questions = previous.map((id) => itemsById.get(id));
+    } else {
+      const shuffled = shuffleConsonants(vocabularyItems);
+      questions = mode === "random" ? shuffled.slice(0, 10) :
+        [...shuffled.filter((item) => !seen.has(item.khmer) || missed.has(item.khmer)),
+          ...shuffled.filter((item) => seen.has(item.khmer) && !missed.has(item.khmer))].slice(0, 10);
+    }
+    index = 0;
+    score = 0;
+    get("session").hidden = false;
+    get("results").hidden = true;
+    showQuestion();
+  }
+
+  function advance() {
+    if (!answered || get("session").hidden) return;
+    if (index < 9) {
+      index += 1;
+      showQuestion();
+    } else {
+      previous = questions.map((item) => item.khmer);
+      persist();
+      updateProgress();
+      get("session").hidden = true;
+      get("results").hidden = false;
+      get("score").textContent = `${score} / 10`;
+      recordCompletedQuizRound("fiche-vocabulaire-trace", score, 10);
+    }
+  }
+
+  function answer(correct) {
+    if (!validated || answered) return;
+    answered = true;
+    const id = questions[index].khmer;
+    if (correct) {
+      score += 1;
+      found.add(id);
+      missed.delete(id);
+      if (found.size === vocabularyItems.length) recordQuizCompletion("fiche-vocabulaire-trace");
+    } else {
+      missed.add(id);
+    }
+    get("feedback").className = `quiz-feedback drawing-feedback ${correct ? "is-correct" : "is-wrong"}`;
+    get("feedback").textContent = correct ? "Bien joué ! Ta validation a été prise en compte." : "Tracé refusé : il sera proposé à nouveau.";
+    get("accept").disabled = true;
+    get("reject").disabled = true;
+    persist();
+    updateProgress();
+    updateOverviewModuleStats();
+    timer = window.setTimeout(() => {
+      timer = null;
+      if (studyTimePausedForSync) pendingAdvance = true;
+      else advance();
+    }, 700);
+  }
+
+  function point(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return { x: (event.clientX - bounds.left) / bounds.width * canvas.width,
+      y: (event.clientY - bounds.top) / bounds.height * canvas.height };
+  }
+
+  context.lineWidth = 14;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = "#dce8d4";
+  canvas.addEventListener("pointerdown", (event) => {
+    if (validated || answered || pointer !== null) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    const p = point(event);
+    pointer = event.pointerId;
+    currentStroke = [p.x, p.y];
+    strokes.push(currentStroke);
+    undone.length = 0;
+    context.beginPath();
+    context.moveTo(p.x, p.y);
+    updateButtons();
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== pointer) return;
+    const p = point(event);
+    currentStroke.push(p.x, p.y);
+    context.lineTo(p.x, p.y);
+    context.stroke();
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
+    canvas.addEventListener(eventName, (event) => {
+      if (event.pointerId !== pointer) return;
+      pointer = null;
+      currentStroke = null;
+      updateButtons();
+    });
+  });
+  get("undo").addEventListener("click", () => {
+    if (pointer !== null || validated || answered || !strokes.length) return;
+    undone.push(strokes.pop());
+    redrawCanvasStrokes(canvas, context, strokes);
+    updateButtons();
+  });
+  get("redo").addEventListener("click", () => {
+    if (pointer !== null || validated || answered || !undone.length) return;
+    strokes.push(undone.pop());
+    redrawCanvasStrokes(canvas, context, strokes);
+    updateButtons();
+  });
+  get("clear").addEventListener("click", clearCanvas);
+  get("pronunciation-toggle").addEventListener("click", () => {
+    const show = get("pronunciation").hidden;
+    get("pronunciation").hidden = !show;
+    get("pronunciation-toggle").textContent = show ? "Masquer prononciation API" : "Afficher prononciation API";
+    get("pronunciation-toggle").setAttribute("aria-expanded", String(show));
+  });
+  get("validate").addEventListener("click", () => {
+    if (!strokes.length || validated || answered) return;
+    validated = true;
+    get("target").hidden = false;
+    get("answer-actions").hidden = false;
+    get("feedback").textContent = "Ton tracé correspond-il au mot affiché ?";
+    updateButtons();
+  });
+  get("accept").addEventListener("click", () => answer(true));
+  get("reject").addEventListener("click", () => answer(false));
+  get("unseen").addEventListener("click", () => start());
+  get("random").addEventListener("click", () => start("random"));
+  get("replay").addEventListener("click", () => start("replay"));
+  document.querySelector("#vocabulary-drawing-reset").addEventListener("click", () => {
+    if (!window.confirm("Réinitialiser la progression et l’historique de ce quiz ?")) return;
+    clear();
+    try {
+      progressStorage.removeItem(storageKey);
+      storageReadable = true;
+      notice.hidden = true;
+    } catch (error) {
+      showStorageNotice("Le quiz a été réinitialisé pour cette session, mais ses données n’ont pas pu être effacées.", notice);
+    }
+    updateProgress();
+    clearQuizCompletionDate("fiche-vocabulaire-trace");
+    updateOverviewModuleStats();
+    if (currentPageName === "fiche-vocabulaire-trace") start();
+  });
+
+  function clear() {
+    if (timer !== null) window.clearTimeout(timer);
+    timer = null;
+    pendingAdvance = false;
+    found.clear();
+    seen.clear();
+    missed.clear();
+    previous = [];
+    storageReadable = true;
+  }
+  function resume() {
+    if (pendingAdvance) {
+      pendingAdvance = false;
+      advance();
+    }
+  }
+  load();
+  updateProgress();
+  return { storageKey, start, clear, reload: load, updateProgress, resume, progress: () => found.size / vocabularyItems.length };
+})();
 
 const studyTimeStorageKey = "khmer-study-time-v1";
 const completionTrackingStorageKey = "khmer-quiz-completion-tracking-v1";
@@ -2660,34 +3474,47 @@ const studyFiches = [
     ({ id, number, title, type: "quiz", rubric: "alphabet", tracksMastery: true })),
   { id: "fiche-alphabet-8", number: "14", title: "Quiz personnalisé", type: "quiz", rubric: "alphabet" },
   { id: "fiche-signe-1", number: "01", title: "Les signes diacritiques de ponctuation", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-2", number: "02", title: "Les signes diacritiques d’accentuation", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-3", number: "03", title: "Ä’sada", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-4", number: "04", title: "Sagna thiëung kaêk", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-5", number: "05", title: "Trreye sap", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-6", number: "06", title: "Rro’bate", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-7", number: "07", title: "Rrèr mouk", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-8", number: "08", title: "Saing’yo", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-9", number: "09", title: "Thmègne Kandol", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-10", number: "10", title: "Bantà", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-11", number: "11", title: "Pä’dè’sète", type: "theory", rubric: "signe" },
-  { id: "fiche-signe-12", number: "12", title: "Tiot pi", type: "theory", rubric: "signe" },
+  ...extraQuizDefinitions.filter(({ kind }) => kind === "punctuation").map(({ id, number, title }) =>
+    ({ id, number, title, type: "quiz", rubric: "signe", tracksMastery: true })),
+  { id: "fiche-signe-2", number: "04", title: "Les signes diacritiques d’accentuation", type: "theory", rubric: "signe" },
+  ...extraQuizDefinitions.filter(({ kind }) => kind === "accentuation").map(({ id, number, title }) =>
+    ({ id, number, title, type: "quiz", rubric: "signe", tracksMastery: true })),
+  { id: "fiche-signe-3", number: "07", title: "Ä’sada", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-4", number: "08", title: "Sagna thiëung kaêk", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-5", number: "09", title: "Trreye sap", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-6", number: "10", title: "Rro’bate", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-7", number: "11", title: "Rrèr mouk", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-8", number: "12", title: "Saing’yo", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-9", number: "13", title: "Thmègne Kandol", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-10", number: "14", title: "Bantà", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-11", number: "15", title: "Pä’dè’sète", type: "theory", rubric: "signe" },
+  { id: "fiche-signe-12", number: "16", title: "Tiot pi", type: "theory", rubric: "signe" },
   { id: "fiche-chiffres-1", number: "01", title: "Les chiffres et nombres khmers", type: "theory", rubric: "chiffres" },
   { id: "fiche-chiffres-2", number: "02", title: "Les chiffres", type: "theory", rubric: "chiffres" },
   { id: "fiche-chiffres-5", number: "03", title: "Devine le chiffre", type: "quiz", rubric: "chiffres", tracksMastery: true },
   { id: "fiche-chiffres-6", number: "04", title: "Trace le chiffre", type: "quiz", rubric: "chiffres", tracksMastery: true },
   { id: "fiche-chiffres-3", number: "05", title: "Les dizaines", type: "theory", rubric: "chiffres" },
-  ...extraQuizDefinitions.filter(({ kind }) => kind === "number").map(({ id, number, title }) =>
+  ...extraQuizDefinitions.filter(({ kind, large }) => kind === "number" && !large).map(({ id, number, title }) =>
     ({ id, number, title, type: "quiz", rubric: "chiffres", tracksMastery: true })),
   { id: "fiche-chiffres-4", number: "08", title: "Les grands nombres", type: "theory", rubric: "chiffres" },
+  ...extraQuizDefinitions.filter(({ kind, large }) => kind === "number" && large).map(({ id, number, title }) =>
+    ({ id, number, title, type: "quiz", rubric: "chiffres", tracksMastery: true })),
   { id: "fiche-vocabulaire-1", number: "01", title: "Les indispensables", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-9", number: "02", title: "Les mots de l’alphabet", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-2", number: "03", title: "Tuk-tuk et déplacements", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-3", number: "04", title: "Négocier un prix", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-4", number: "05", title: "Au restaurant", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-5", number: "06", title: "Au marché", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-6", number: "07", title: "À l’hôtel", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-7", number: "08", title: "Chez le médecin et à la pharmacie", type: "theory", rubric: "vocabulaire" },
-  { id: "fiche-vocabulaire-8", number: "09", title: "Urgences", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-quiz-essentiels", number: "02", title: "Les indispensables", type: "quiz", rubric: "vocabulaire", tracksMastery: true },
+  { id: "fiche-vocabulaire-9", number: "03", title: "Les mots de l’alphabet", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-quiz-alphabet", number: "04", title: "Les mots de l’alphabet", type: "quiz", rubric: "vocabulaire", tracksMastery: true },
+  { id: "fiche-vocabulaire-11", number: "05", title: "Géographie", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-10", number: "06", title: "Pays et villes", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-quiz", number: "07", title: "Géographie, pays et villes", type: "quiz", rubric: "vocabulaire", tracksMastery: true },
+  { id: "fiche-vocabulaire-trace", number: "08", title: "Tracer les mots", type: "quiz", rubric: "vocabulaire", tracksMastery: true },
+  { id: "fiche-vocabulaire-2", number: "09", title: "Tuk-tuk et déplacements", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-3", number: "10", title: "Négocier un prix", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-4", number: "11", title: "Au restaurant", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-5", number: "12", title: "Au marché", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-6", number: "13", title: "À l’hôtel", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-7", number: "14", title: "Chez le médecin et à la pharmacie", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-vocabulaire-8", number: "15", title: "Urgences", type: "theory", rubric: "vocabulaire" },
+  { id: "fiche-phrases-1", number: "01", title: "Se présenter et parler de son origine", type: "theory", rubric: "phrases" },
 ];
 const studyFicheIds = new Set(studyFiches.map(({ id }) => id));
 const studyRubrics = [
@@ -2695,6 +3522,7 @@ const studyRubrics = [
   { id: "signe", title: "Signe" },
   { id: "chiffres", title: "Chiffres" },
   { id: "vocabulaire", title: "Vocabulaire" },
+  { id: "phrases", title: "Phrases" },
 ];
 const quizRubrics = studyRubrics.filter(({ id }) => id === "alphabet" || id === "chiffres");
 
@@ -2769,6 +3597,7 @@ function updateOverviewModuleStats() {
 const studyTimeNotice = document.querySelector("#study-time-notice");
 const studyTimeScale = document.querySelector("#study-time-scale");
 const studyTimeChart = document.querySelector("#study-time-chart");
+const studyTimeTooltip = document.querySelector("#study-time-tooltip");
 let currentPageName = null;
 let activeStudyFiche = null;
 let activeStudyStartedAt = null;
@@ -2949,6 +3778,8 @@ function getTrackedQuizProgress() {
     ["fiche-alphabet-5", drawingQuizFoundConsonants.size / allConsonants.length],
     ["fiche-chiffres-5", digitQuizFoundDigits.size / khmerDigits.length],
     ["fiche-chiffres-6", digitDrawingFoundDigits.size / khmerDigits.length],
+    ...vocabularyQuizzes.map((controller) => [controller.id, controller.progress()]),
+    ["fiche-vocabulaire-trace", vocabularyDrawing.progress()],
     ...extraQuizControllers.map((controller) => [controller.id, controller.progress()]),
   ]);
 }
@@ -3051,6 +3882,7 @@ function recordCompletedQuizRound(quizId, correctAnswers, totalQuestions) {
       correctAnswers < 0 || totalQuestions < 0 || correctAnswers > totalQuestions) {
     throw new TypeError("Score de quiz invalide.");
   }
+  if (!quizRubrics.some(({ id }) => id === quiz.rubric)) return;
   if (totalQuestions === 0 || correctAnswers * 10 < totalQuestions * 7) return;
   const today = getFrenchDateKey(new Date());
   const roundDay = quizCompletionHistory.dailyResetOn;
@@ -3109,9 +3941,14 @@ function getExtraQuizControllersForRubric(rubric) {
 function clearTrackedQuizProgressInMemory(rubric = null) {
   const controllers = rubric ? getExtraQuizControllersForRubric(rubric) : extraQuizControllers;
   controllers.forEach((controller) => controller.clear());
+  if (!rubric || rubric === "vocabulaire") {
+    vocabularyQuizzes.forEach((controller) => controller.clear());
+    vocabularyDrawing.clear();
+  }
   if (!rubric || rubric === "alphabet") {
     if (drawingQuizAdvanceTimeout !== null) window.clearTimeout(drawingQuizAdvanceTimeout);
     drawingQuizAdvanceTimeout = null;
+    drawingQuizAdvancePending = false;
     foundConsonants.clear();
     seenConsonants.clear();
     missedConsonants.clear();
@@ -3128,6 +3965,7 @@ function clearTrackedQuizProgressInMemory(rubric = null) {
   if (!rubric || rubric === "chiffres") {
     if (digitDrawingAdvanceTimeout !== null) window.clearTimeout(digitDrawingAdvanceTimeout);
     digitDrawingAdvanceTimeout = null;
+    digitDrawingAdvancePending = false;
     digitQuizFoundDigits.clear();
     digitQuizSeenDigits.clear();
     digitQuizMissedDigits.clear();
@@ -3141,6 +3979,8 @@ function clearTrackedQuizProgressInMemory(rubric = null) {
 
 function updateTrackedQuizProgressViews() {
   extraQuizControllers.forEach((controller) => controller.updateProgress());
+  vocabularyQuizzes.forEach((controller) => controller.updateProgress());
+  vocabularyDrawing.updateProgress();
   updateExerciseProgress();
   updateContinuationOptions();
   updateReverseQuizProgress();
@@ -3154,6 +3994,52 @@ function updateTrackedQuizProgressViews() {
   updateOverviewModuleStats();
 }
 
+function reloadProgressFromOtherTab() {
+  const replaceSet = (set, values) => {
+    set.clear();
+    values.forEach((value) => set.add(value));
+  };
+  const consonantGroups = [
+    [foundConsonants, seenConsonants, missedConsonants, progressStorageKey, seenStorageKey, missedStorageKey],
+    [reverseQuizFoundConsonants, reverseQuizSeenConsonants, reverseQuizMissedConsonants,
+      reverseQuizProgressStorageKey, reverseQuizSeenStorageKey, reverseQuizMissedStorageKey],
+    [drawingQuizFoundConsonants, drawingQuizSeenConsonants, drawingQuizMissedConsonants,
+      drawingQuizProgressStorageKey, drawingQuizSeenStorageKey, drawingQuizMissedStorageKey],
+  ];
+  consonantGroups.forEach(([found, seen, missed, foundKey, seenKey, missedKey]) => {
+    replaceSet(found, loadConsonantList(foundKey, "progression"));
+    replaceSet(seen, loadConsonantList(seenKey, "historique"));
+    replaceSet(missed, loadConsonantList(missedKey, "éléments à revoir", allConsonants.length,
+      [...seen].filter((letter) => !found.has(letter))));
+  });
+  previousQuiz = loadConsonantList(previousQuizStorageKey, "série précédente", 10);
+  reverseQuizPrevious = loadConsonantList(reverseQuizPreviousStorageKey, "série précédente", 10);
+  drawingQuizPrevious = loadConsonantList(drawingQuizPreviousStorageKey, "série précédente", 10);
+  [
+    [digitQuizFoundDigits, digitQuizSeenDigits, digitQuizMissedDigits, digitQuizStorageKeys],
+    [digitDrawingFoundDigits, digitDrawingSeenDigits, digitDrawingMissedDigits, digitDrawingStorageKeys],
+  ].forEach(([found, seen, missed, keys]) => {
+    replaceSet(found, loadDigitList(keys.found, "progression"));
+    replaceSet(seen, loadDigitList(keys.seen, "historique"));
+    replaceSet(missed, loadDigitList(keys.missed, "éléments à revoir",
+      [...seen].filter((digit) => !found.has(digit))));
+  });
+  digitQuizPrevious = loadDigitList(digitQuizStorageKeys.previous, "série précédente");
+  digitDrawingPrevious = loadDigitList(digitDrawingStorageKeys.previous, "série précédente");
+  extraQuizControllers.forEach((controller) => controller.reload());
+  vocabularyQuizzes.forEach((controller) => controller.reload());
+  vocabularyDrawing.reload();
+  studyTimeData = loadStudyTimeData();
+  quizCompletionHistory = loadQuizCompletionHistory();
+  updateTrackedQuizProgressViews();
+  vocabularyQuizzes.find((controller) => controller.id === currentPageName)?.start();
+  if (currentPageName === "fiche-vocabulaire-trace") vocabularyDrawing.start();
+  if (currentPageName === "progression") renderStudyTimeProgress();
+  if (currentPageName === "progression-details") renderStudyTimeDetails(getStudyTimeTotals().totals);
+}
+
+window.addEventListener("khmer-tab-refresh", reloadProgressFromOtherTab);
+
 const trackedQuizStorageKeysByRubric = {
   alphabet: [
     progressStorageKey, seenStorageKey, missedStorageKey, previousQuizStorageKey,
@@ -3166,6 +4052,7 @@ const trackedQuizStorageKeysByRubric = {
     ...Object.values(digitDrawingStorageKeys),
     ...getExtraQuizControllersForRubric("chiffres").map(({ storageKey }) => storageKey),
   ],
+  vocabulaire: [...vocabularyQuizzes.map((controller) => controller.storageKey), vocabularyDrawing.storageKey],
 };
 const trackedQuizStorageKeys = Object.values(trackedQuizStorageKeysByRubric).flat();
 
@@ -3223,6 +4110,10 @@ function resetTrackedQuizProgressForNewDay(today, { persist = true } = {}) {
   else if (currentPageName === "fiche-alphabet-5") startDrawingQuiz();
   else if (currentPageName === "fiche-chiffres-5") startDigitQuiz();
   else if (currentPageName === "fiche-chiffres-6") startDigitDrawingQuiz();
+  else if (vocabularyQuizzes.some((controller) => controller.id === currentPageName)) {
+    vocabularyQuizzes.find((controller) => controller.id === currentPageName).start();
+  }
+  else if (currentPageName === "fiche-vocabulaire-trace") vocabularyDrawing.start();
   else extraQuizControllers.find(({ id }) => id === currentPageName)?.start();
 }
 
@@ -3275,7 +4166,7 @@ function scheduleFrenchMidnightQuizReset() {
   if (frenchMidnightTimer !== null) window.clearTimeout(frenchMidnightTimer);
   const delay = Math.max(50, getNextFrenchMidnightTimestamp() - Date.now() + 50);
   frenchMidnightTimer = window.setTimeout(() => {
-    checkForFrenchMidnightQuizReset();
+    if (!studyTimePausedForSync) checkForFrenchMidnightQuizReset();
     scheduleFrenchMidnightQuizReset();
   }, delay);
 }
@@ -3329,6 +4220,18 @@ window.addEventListener("khmer-sync-pause", () => {
 });
 window.addEventListener("khmer-sync-resume", () => {
   studyTimePausedForSync = false;
+  checkForFrenchMidnightQuizReset();
+  scheduleFrenchMidnightQuizReset();
+  window.dispatchEvent(new Event("khmer-tab-resumed"));
+  if (drawingQuizAdvancePending) {
+    drawingQuizAdvancePending = false;
+    advanceDrawingQuiz();
+  }
+  if (digitDrawingAdvancePending) {
+    digitDrawingAdvancePending = false;
+    advanceDigitDrawingQuiz();
+  }
+  vocabularyDrawing.resume();
   startActiveStudyTime(currentPageName);
 });
 
@@ -3339,6 +4242,7 @@ function startActiveStudyTime(pageName) {
     || document.visibilityState === "hidden"
     || !document.hasFocus()
   ) return;
+  if (activeStudyFiche === pageName && activeStudyStartedAt !== null) return;
   activeStudyFiche = pageName;
   activeStudyStartedAt = Date.now();
 }
@@ -3466,10 +4370,24 @@ function formatStudyTimeAxisDate(date, scale) {
 
 function formatStudyTimeTick(milliseconds) {
   if (milliseconds === 0) return "0";
+  if (milliseconds < 60000) return `${milliseconds / 1000} s`;
   const minutes = Math.round(milliseconds / 60000);
   if (minutes < 60) return `${minutes} min`;
   if (minutes % 60 === 0) return `${minutes / 60} h`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60}`;
+}
+
+function getStudyTimeStep(maxDuration) {
+  if (maxDuration === 0) return 15 * 60000;
+  const rawStep = maxDuration / 4;
+  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400]
+    .map((seconds) => seconds * 1000);
+  const step = steps.find((value) => value >= rawStep);
+  if (step) return step;
+  const days = rawStep / 86400000;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(days)));
+  const normalized = days / magnitude;
+  return (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude * 86400000;
 }
 
 function appendStudyTimeSvgElement(name, attributes = {}, text = "") {
@@ -3480,22 +4398,60 @@ function appendStudyTimeSvgElement(name, attributes = {}, text = "") {
   return element;
 }
 
+let studyTimeHoveredPoint = null;
+let studyTimeFocusedPoint = null;
+let studyTimePinnedPoint = null;
+let studyTimeVisiblePoint = null;
+let studyTimeTooltipHovered = false;
+let studyTimeTooltipTimer = null;
+
+function showStudyTimeTooltip(point) {
+  if (studyTimeVisiblePoint) studyTimeVisiblePoint.removeAttribute("aria-describedby");
+  studyTimeVisiblePoint = point;
+  if (!point) {
+    studyTimeTooltip.hidden = true;
+    return;
+  }
+  studyTimeTooltip.textContent = point.dataset.tooltip;
+  studyTimeTooltip.hidden = false;
+  point.setAttribute("aria-describedby", "study-time-tooltip");
+  const panel = studyTimeTooltip.parentElement;
+  const panelRect = panel.getBoundingClientRect();
+  const pointRect = point.getBoundingClientRect();
+  const left = pointRect.left + pointRect.width / 2 - panelRect.left - studyTimeTooltip.offsetWidth / 2;
+  const top = pointRect.top - panelRect.top - studyTimeTooltip.offsetHeight - 4;
+  studyTimeTooltip.style.left = `${Math.max(8, Math.min(left, panel.clientWidth - studyTimeTooltip.offsetWidth - 8))}px`;
+  studyTimeTooltip.style.top = `${top >= 0 ? top : pointRect.bottom - panelRect.top + 4}px`;
+}
+
+function updateStudyTimeTooltip() {
+  if (studyTimeTooltipHovered) return;
+  showStudyTimeTooltip(studyTimeHoveredPoint || studyTimeFocusedPoint || studyTimePinnedPoint);
+}
+
+function toggleStudyTimeTooltip(point) {
+  if (studyTimePinnedPoint) studyTimePinnedPoint.setAttribute("aria-pressed", "false");
+  studyTimePinnedPoint = studyTimePinnedPoint === point ? null : point;
+  if (studyTimePinnedPoint) studyTimePinnedPoint.setAttribute("aria-pressed", "true");
+  updateStudyTimeTooltip();
+}
+
 function renderStudyTimeChart() {
   const scale = studyTimeScale.value;
   const periods = createStudyTimePeriods(scale);
   const plot = { left: 58, top: 18, right: 782, bottom: 250 };
   const maxDuration = Math.max(...periods.map(({ duration }) => duration));
-  const rawStep = maxDuration / 4;
-  let step = 15 * 60000;
-  if (maxDuration > 0) {
-    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
-    const normalizedStep = rawStep / magnitude;
-    step = (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10) * magnitude;
-  }
+  const step = getStudyTimeStep(maxDuration);
   const maxAxis = step * 4;
   const pointX = (index) => plot.left + index * (plot.right - plot.left) / (periods.length - 1);
   const pointY = (duration) => plot.bottom - duration / maxAxis * (plot.bottom - plot.top);
 
+  window.clearTimeout(studyTimeTooltipTimer);
+  studyTimeHoveredPoint = null;
+  studyTimeFocusedPoint = null;
+  studyTimePinnedPoint = null;
+  studyTimeTooltipHovered = false;
+  showStudyTimeTooltip(null);
   studyTimeChart.replaceChildren();
   appendStudyTimeSvgElement("title", {}, "Temps passé sur les fiches");
   appendStudyTimeSvgElement("desc", {}, `Durée d’apprentissage regroupée ${studyTimeScale.options[studyTimeScale.selectedIndex].text.toLowerCase()}.`);
@@ -3541,14 +4497,20 @@ function renderStudyTimeChart() {
   appendStudyTimeSvgElement("path", { d: linePath, class: "study-time-line" });
 
   periods.forEach((period, index) => {
-    const point = appendStudyTimeSvgElement("circle", {
-      cx: pointX(index),
-      cy: pointY(period.duration),
-      r: 4,
-      class: "study-time-point",
+    const point = appendStudyTimeSvgElement("g", {
+      class: "study-time-point-control",
       tabindex: "0",
+      role: "button",
+      "aria-pressed": "false",
     });
-    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    const marker = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    marker.setAttribute("cx", pointX(index));
+    marker.setAttribute("cy", pointY(period.duration));
+    marker.setAttribute("r", "4");
+    marker.setAttribute("class", "study-time-point");
+    const hitArea = marker.cloneNode();
+    hitArea.setAttribute("class", "study-time-point-hit");
+    point.append(marker, hitArea);
     const ficheDetails = studyFiches
       .map((fiche, order) => ({ fiche, order, duration: period.ficheDurations[fiche.id] }))
       .filter(({ duration }) => duration > 0)
@@ -3557,15 +4519,68 @@ function renderStudyTimeChart() {
         const rubricTitle = studyRubrics.find(({ id }) => id === fiche.rubric).title;
         return `${rubricTitle} / Fiche ${fiche.number} - ${fiche.title} : ${formatStudyFicheDuration(duration)}`;
       });
-    title.textContent = [
-      `${formatStudyTimeAxisDate(period.start, scale)} — Temps global : ${formatStudyDuration(period.duration)}`,
+    const summary = `${formatStudyTimeAxisDate(period.start, scale)} — Temps global : ${formatStudyDuration(period.duration)}`;
+    point.dataset.tooltip = [
+      summary,
       ...ficheDetails,
     ].join("\n");
-    point.append(title);
+    point.setAttribute("aria-label", summary);
+    point.addEventListener("mouseenter", () => {
+      window.clearTimeout(studyTimeTooltipTimer);
+      studyTimeHoveredPoint = point;
+      updateStudyTimeTooltip();
+    });
+    point.addEventListener("mouseleave", () => {
+      studyTimeHoveredPoint = null;
+      studyTimeTooltipTimer = window.setTimeout(updateStudyTimeTooltip, 150);
+    });
+    point.addEventListener("focus", () => {
+      studyTimeFocusedPoint = point;
+      updateStudyTimeTooltip();
+    });
+    point.addEventListener("blur", () => {
+      studyTimeFocusedPoint = null;
+      updateStudyTimeTooltip();
+    });
+    point.addEventListener("click", () => toggleStudyTimeTooltip(point));
+    point.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggleStudyTimeTooltip(point);
+      }
+    });
   });
 
   document.querySelector("#study-time-chart-empty").hidden = getStudyTimeTotals().total > 0;
 }
+
+studyTimeTooltip.addEventListener("mouseenter", () => {
+  window.clearTimeout(studyTimeTooltipTimer);
+  studyTimeTooltipHovered = true;
+});
+studyTimeTooltip.addEventListener("mouseleave", () => {
+  studyTimeTooltipHovered = false;
+  updateStudyTimeTooltip();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!studyTimePinnedPoint || !(event.target instanceof Element) || studyTimeTooltip.contains(event.target) ||
+      event.target.closest(".study-time-point-control")) return;
+  studyTimePinnedPoint.setAttribute("aria-pressed", "false");
+  studyTimePinnedPoint = null;
+  updateStudyTimeTooltip();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || studyTimeTooltip.hidden) return;
+  if (studyTimePinnedPoint) studyTimePinnedPoint.setAttribute("aria-pressed", "false");
+  studyTimePinnedPoint = null;
+  studyTimeHoveredPoint = null;
+  studyTimeFocusedPoint = null;
+  studyTimeTooltipHovered = false;
+  showStudyTimeTooltip(null);
+});
+window.addEventListener("resize", () => {
+  if (studyTimeVisiblePoint) showStudyTimeTooltip(studyTimeVisiblePoint);
+});
 
 function createStudyTimeLessonRow(fiche, duration) {
   const row = document.createElement("article");
@@ -3630,6 +4645,7 @@ function renderStudyTimeProgress() {
 studyTimeScale.addEventListener("change", renderStudyTimeChart);
 window.addEventListener("blur", stopActiveStudyTime);
 window.addEventListener("focus", () => {
+  if (studyTimePausedForSync) return;
   checkForFrenchMidnightQuizReset();
   scheduleFrenchMidnightQuizReset();
   startActiveStudyTime(currentPageName);
@@ -3639,6 +4655,7 @@ window.addEventListener("pagehide", () => {
   window.dispatchEvent(new Event("khmer-sync-flush"));
 });
 window.addEventListener("pageshow", () => {
+  if (studyTimePausedForSync) return;
   checkForFrenchMidnightQuizReset();
   scheduleFrenchMidnightQuizReset();
   startActiveStudyTime(currentPageName);
@@ -3649,6 +4666,7 @@ document.addEventListener("visibilitychange", () => {
     window.dispatchEvent(new Event("khmer-sync-flush"));
   }
   else {
+    if (studyTimePausedForSync) return;
     checkForFrenchMidnightQuizReset();
     scheduleFrenchMidnightQuizReset();
     startActiveStudyTime(currentPageName);
@@ -3674,6 +4692,8 @@ const progressDataStorageKeys = [
   ...Object.values(digitQuizStorageKeys),
   ...Object.values(digitDrawingStorageKeys),
   ...extraQuizControllers.map(({ storageKey }) => storageKey),
+  ...vocabularyQuizzes.map((controller) => controller.storageKey),
+  vocabularyDrawing.storageKey,
   studyTimeStorageKey,
   completionTrackingStorageKey
 ];
@@ -3779,6 +4799,7 @@ function showPage(pageName) {
       || (pageName.startsWith("fiche-signe-") && link.dataset.page === "signe")
       || (pageName.startsWith("fiche-chiffres-") && link.dataset.page === "chiffres")
       || (pageName.startsWith("fiche-vocabulaire-") && link.dataset.page === "vocabulaire")
+      || (pageName.startsWith("fiche-phrases-") && link.dataset.page === "phrases")
       || (pageName.startsWith("progression") && link.dataset.page === "progression");
     link.classList.toggle("is-active", isCurrent);
     if (isCurrent) link.setAttribute("aria-current", "page");
@@ -3792,6 +4813,8 @@ function showPage(pageName) {
   if (pageName === "fiche-alphabet-8") resetCustomQuizSession();
   if (pageName === "fiche-chiffres-5") startDigitQuiz("unseen");
   if (pageName === "fiche-chiffres-6") startDigitDrawingQuiz("unseen");
+  vocabularyQuizzes.find((controller) => controller.id === pageName)?.start();
+  if (pageName === "fiche-vocabulaire-trace") vocabularyDrawing.start();
   const extraQuiz = extraQuizControllers.find(({ id }) => id === pageName);
   if (extraQuiz) extraQuiz.start("unseen");
   if (pageName === "progression") renderStudyTimeProgress();

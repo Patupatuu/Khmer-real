@@ -87,10 +87,11 @@
         await loadScript("app.js");
         appStarted = true;
         appShell.inert = false;
+        if (progressSync) progressSync.activateTabSharing();
         startup.hidden = true;
       } catch (error) {
         if (progressSync) {
-          progressSync.release();
+          await progressSync.release();
           progressSync = null;
         }
         appShell.hidden = true;

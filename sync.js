@@ -7,9 +7,16 @@ window.createProgressSync = async function createProgressSync(client, userId) {
   const conflictStatus = document.getElementById("sync-conflict-status");
   const appShell = document.getElementById("app-shell");
   let releaseLock;
+  let ownsLock = false;
+  let managingTabs = false;
+  let handingOff = false;
+  let acquiring = false;
+  let disposed = false;
   let record;
   let timer = null;
   let syncing = null;
+  let resolving = null;
+  let turnController = null;
   let conflictRemote = null;
   let conflicted = false;
   let remoteKnown = false;
@@ -69,9 +76,37 @@ window.createProgressSync = async function createProgressSync(client, userId) {
     return { data: row.data, revision, updatedAt: row.updated_at };
   }
 
+  async function remoteRequest(query) {
+    const controller = new AbortController();
+    const turnSignal = turnController.signal;
+    let timedOut = false;
+    const cancel = () => controller.abort();
+    const timeout = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 8000);
+    if (turnSignal.aborted) cancel();
+    else turnSignal.addEventListener("abort", cancel, { once: true });
+
+    try {
+      if (controller.signal.aborted) throw new DOMException("Changement d’onglet.", "AbortError");
+      const cancelled = new Promise((resolve, reject) => {
+        const fail = () => reject(timedOut
+          ? new Error("Le service de synchronisation ne répond pas.")
+          : new DOMException("Changement d’onglet.", "AbortError"));
+        if (controller.signal.aborted) fail();
+        else controller.signal.addEventListener("abort", fail, { once: true });
+      });
+      return await Promise.race([query.abortSignal(controller.signal).maybeSingle(), cancelled]);
+    } finally {
+      window.clearTimeout(timeout);
+      turnSignal.removeEventListener("abort", cancel);
+    }
+  }
+
   async function fetchRemote() {
-    const { data, error } = await client.from("learning_progress")
-      .select("data,revision,updated_at").eq("user_id", userId).maybeSingle();
+    const { data, error } = await remoteRequest(client.from("learning_progress")
+      .select("data,revision,updated_at").eq("user_id", userId));
     if (error) throw error;
     return validateRemote(data);
   }
@@ -143,23 +178,44 @@ window.createProgressSync = async function createProgressSync(client, userId) {
     if (!navigator.locks) {
       throw new Error("La synchronisation nécessite un navigateur prenant en charge les verrous Web.");
     }
-    const acquired = new Promise((resolve, reject) => {
-      navigator.locks.request(cacheKey, { ifAvailable: true }, (lock) => {
-        if (!lock) {
-          resolve(false);
-          return;
+    await new Promise((resolve, reject) => {
+      const controller = new AbortController();
+      let timeout = null;
+      const updateTimeout = () => {
+        if (isActiveTab() && timeout === null) {
+          timeout = window.setTimeout(() => controller.abort(), 8000);
+        } else if (!isActiveTab() && timeout !== null) {
+          window.clearTimeout(timeout);
+          timeout = null;
         }
-        resolve(true);
+      };
+      const cleanup = () => {
+        if (timeout !== null) window.clearTimeout(timeout);
+        window.removeEventListener("focus", updateTimeout);
+        window.removeEventListener("blur", updateTimeout);
+        document.removeEventListener("visibilitychange", updateTimeout);
+      };
+      window.addEventListener("focus", updateTimeout);
+      window.addEventListener("blur", updateTimeout);
+      document.addEventListener("visibilitychange", updateTimeout);
+      updateTimeout();
+      navigator.locks.request(cacheKey, { signal: controller.signal }, () => {
+        cleanup();
+        ownsLock = true;
+        turnController = new AbortController();
+        resolve();
         return new Promise((release) => { releaseLock = release; });
-      }).catch(reject);
+      }).catch((error) => {
+        cleanup();
+        reject(error.name === "AbortError"
+          ? new Error("Un autre onglet conserve la progression. Actualise ou ferme les anciens onglets, puis réessaie.")
+          : error);
+      });
     });
-    if (!await acquired) {
-      throw new Error("Ce compte est déjà ouvert dans un autre onglet. Ferme cet onglet.");
-    }
   }
 
   function schedule(delay = 1200) {
-    if (conflicted || !record.dirty) return;
+    if (conflicted || !record.dirty || !ownsLock || handingOff) return;
     if (timer !== null) window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       timer = null;
@@ -171,7 +227,7 @@ window.createProgressSync = async function createProgressSync(client, userId) {
     const query = revision === null
       ? client.from("learning_progress").insert({ user_id: userId, data })
       : client.from("learning_progress").update({ data }).eq("user_id", userId).eq("revision", revision);
-    const result = await query.select("data,revision,updated_at").maybeSingle();
+    const result = await remoteRequest(query.select("data,revision,updated_at"));
     if (result.error) throw result.error;
     return validateRemote(result.data);
   }
@@ -212,6 +268,7 @@ window.createProgressSync = async function createProgressSync(client, userId) {
   }
 
   async function flush() {
+    if (!ownsLock || handingOff) throw new Error("Cet onglet attend la synchronisation avec un autre onglet.");
     if (timer !== null) window.clearTimeout(timer);
     timer = null;
     if (conflicted) throw new Error("Le conflit doit être résolu avant la synchronisation.");
@@ -239,7 +296,7 @@ window.createProgressSync = async function createProgressSync(client, userId) {
       setStatus("Progression synchronisée");
     } catch (error) {
       remoteKnown = false;
-      if (!conflicted) {
+      if (!conflicted && !(handingOff && error.name === "AbortError")) {
         setStatus("Synchronisation impossible : données conservées sur cet appareil", true);
         schedule(15000);
       }
@@ -250,6 +307,7 @@ window.createProgressSync = async function createProgressSync(client, userId) {
   }
 
   function changeData(data) {
+    if (!ownsLock) throw new Error("Cet onglet attend la synchronisation avec un autre onglet.");
     if (!validData(data)) throw new TypeError("Les données de progression sont invalides.");
     if (sameData(data, record.data)) return;
     saveRecord({ ...record, data, dirty: true, updatedAt: new Date().toISOString() });
@@ -275,6 +333,86 @@ window.createProgressSync = async function createProgressSync(client, userId) {
     },
   };
 
+  function isActiveTab() {
+    return document.visibilityState === "visible" && document.hasFocus();
+  }
+
+  async function takeTurn() {
+    if (!managingTabs || disposed || acquiring || handingOff || ownsLock || !isActiveTab()) return;
+    acquiring = true;
+    setStatus("Synchronisation entre onglets…");
+    let retryDelay = 0;
+    try {
+      await acquireLock();
+      if (disposed || !isActiveTab()) {
+        releaseLock();
+        ownsLock = false;
+        return;
+      }
+      const latest = readCache();
+      if (!latest) throw new Error("La progression partagée est introuvable.");
+      record = latest;
+      remoteKnown = false;
+      window.dispatchEvent(new Event("khmer-tab-refresh"));
+      if (!conflicted) {
+        appShell.inert = false;
+        window.dispatchEvent(new Event("khmer-sync-resume"));
+        flush().catch((error) => console.error("Échec de synchronisation :", error));
+      }
+    } catch (error) {
+      retryDelay = 1500;
+      setStatus(`Synchronisation entre onglets impossible : ${error.message || error}`, true);
+      if (ownsLock) {
+        releaseLock();
+        ownsLock = false;
+      }
+    } finally {
+      acquiring = false;
+      if (!disposed && !ownsLock && isActiveTab()) window.setTimeout(takeTurn, retryDelay);
+    }
+  }
+
+  async function yieldTurn() {
+    if (!managingTabs || disposed || handingOff || !ownsLock) return;
+    window.dispatchEvent(new Event("khmer-sync-pause"));
+    appShell.inert = true;
+    handingOff = true;
+    if (timer !== null) window.clearTimeout(timer);
+    timer = null;
+    turnController.abort();
+    try {
+      const results = await Promise.allSettled([syncing, resolving].filter(Boolean));
+      for (const result of results) {
+        if (result.status === "rejected" && (!result.reason || result.reason.name !== "AbortError")) {
+          console.error("Échec de synchronisation avant changement d’onglet :", result.reason);
+        }
+      }
+    } finally {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      if (ownsLock) {
+        releaseLock();
+        ownsLock = false;
+      }
+      handingOff = false;
+      if (isActiveTab()) takeTurn();
+    }
+  }
+
+  function activateTabSharing() {
+    if (managingTabs) return;
+    managingTabs = true;
+    window.addEventListener("blur", yieldTurn);
+    window.addEventListener("focus", takeTurn);
+    window.addEventListener("pagehide", yieldTurn);
+    window.addEventListener("pageshow", takeTurn);
+    document.addEventListener("visibilitychange", () => {
+      if (isActiveTab()) takeTurn();
+      else yieldTurn();
+    });
+    if (!isActiveTab()) yieldTurn();
+  }
+
   function downloadBackup(data, filename) {
     const backup = { app: "Khmer Real", version: 1, exportedAt: new Date().toISOString(), data };
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
@@ -288,6 +426,11 @@ window.createProgressSync = async function createProgressSync(client, userId) {
   }
 
   async function resolveConflict(keepLocal) {
+    if (!ownsLock || handingOff) {
+      conflictStatus.textContent = "Attends que cet onglet récupère la synchronisation avant de choisir.";
+      conflictStatus.classList.add("is-error");
+      return;
+    }
     const buttons = conflictScreen.querySelectorAll("button");
     buttons.forEach((button) => { button.disabled = true; });
     conflictStatus.textContent = "Vérification de la version en ligne…";
@@ -320,6 +463,11 @@ window.createProgressSync = async function createProgressSync(client, userId) {
     }
   }
 
+  function startConflictResolution(keepLocal) {
+    if (resolving) return;
+    resolving = resolveConflict(keepLocal).finally(() => { resolving = null; });
+  }
+
   try {
     await acquireLock();
     record = readCache();
@@ -336,8 +484,8 @@ window.createProgressSync = async function createProgressSync(client, userId) {
       else saveRecord(fromRemote(remote));
       if (!conflicted) setStatus(record.dirty ? "Modifications à synchroniser" : "Progression synchronisée");
     }
-    document.getElementById("sync-keep-local").addEventListener("click", () => { resolveConflict(true); });
-    document.getElementById("sync-use-cloud").addEventListener("click", () => { resolveConflict(false); });
+    document.getElementById("sync-keep-local").addEventListener("click", () => { startConflictResolution(true); });
+    document.getElementById("sync-use-cloud").addEventListener("click", () => { startConflictResolution(false); });
     document.getElementById("sync-download-local").addEventListener("click", () => {
       downloadBackup(record.data, "khmer-real-conflit-appareil.json");
     });
@@ -349,11 +497,37 @@ window.createProgressSync = async function createProgressSync(client, userId) {
       key.startsWith("khmer-") && !key.startsWith("khmer-progress-account-v1:"));
     document.getElementById("legacy-progress-dismiss").addEventListener("click", () => { legacyNotice.hidden = true; });
     retry.addEventListener("click", () => { flush().catch((error) => console.error("Échec de synchronisation :", error)); });
-    window.addEventListener("online", () => { flush().catch((error) => console.error("Échec de synchronisation :", error)); });
-    window.addEventListener("khmer-sync-flush", () => { flush().catch((error) => console.error("Échec de synchronisation :", error)); });
-    if (conflicted) await new Promise(() => {});
+    window.addEventListener("online", () => {
+      if (ownsLock) flush().catch((error) => console.error("Échec de synchronisation :", error));
+    });
+    window.addEventListener("khmer-sync-flush", () => {
+      if (ownsLock) flush().catch((error) => console.error("Échec de synchronisation :", error));
+    });
+    if (conflicted) {
+      activateTabSharing();
+      await new Promise(() => {});
+    }
     if (record.dirty) schedule();
-    return { storage, flush, release: () => releaseLock() };
+    return {
+      storage,
+      flush,
+      activateTabSharing,
+      release: async () => {
+        disposed = true;
+        if (timer !== null) window.clearTimeout(timer);
+        if (turnController) turnController.abort();
+        const results = await Promise.allSettled([syncing, resolving].filter(Boolean));
+        for (const result of results) {
+          if (result.status === "rejected" && (!result.reason || result.reason.name !== "AbortError")) {
+            console.error("Échec de synchronisation :", result.reason);
+          }
+        }
+        if (ownsLock) {
+          releaseLock();
+          ownsLock = false;
+        }
+      },
+    };
   } catch (error) {
     if (releaseLock) releaseLock();
     throw error;
